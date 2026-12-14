@@ -40,8 +40,10 @@ Only two docs exist, to keep context small:
 Do not create user guides, walkthroughs or architecture docs unless asked; put short user-facing notes in REQUIREMENTS instead.
 
 ## Layout
+- `app/` — pages (`/`, `/search`, `/title/[id]`, `/login`), `actions.ts` (server actions), `tile.tsx` (shared UI)
+- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `auth.ts`
 - `docs/REQUIREMENTS.md` — spec
-- App code (Next.js) — to be added in phase 1
 
 ## Conventions
-- TypeScript, Next.js App Router, Tailwind, Supabase. Phone-first UI.
+- TypeScript, Next.js App Router + server actions, Tailwind, SQLite (`node:sqlite`), Railway. Phone-first UI.
+- Test: `npm test` (unit) and `npm run build`. In the cloud sandbox, run the server with `NODE_USE_ENV_PROXY=1 TMDB_API_KEY=proxy-injected`.

@@ -1,0 +1,25 @@
+import "./globals.css";
+import Link from "next/link";
+import type { Metadata, Viewport } from "next";
+
+export const metadata: Metadata = { title: "My Screen List" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0a0a" };
+
+const tabs = [["/", "My Shows"], ["/search", "Search"]]; // Lists, Upcoming, Settings arrive in later phases
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="bg-neutral-950 text-neutral-100 antialiased">
+        <main className="mx-auto max-w-5xl px-4 pt-4 pb-24">{children}</main>
+        <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-800 bg-neutral-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+          <div className="mx-auto flex max-w-5xl">
+            {tabs.map(([href, label]) => (
+              <Link key={href} href={href} className="flex-1 py-4 text-center text-sm font-medium text-neutral-300 hover:text-white">{label}</Link>
+            ))}
+          </div>
+        </nav>
+      </body>
+    </html>
+  );
+}

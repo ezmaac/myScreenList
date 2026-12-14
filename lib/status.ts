@@ -1,0 +1,29 @@
+export type Status = "Airing" | "Upcoming" | "Renewed" | "TBD" | "Released" | "Ended";
+export const STATUS_ORDER: Status[] = ["Airing", "Upcoming", "Renewed", "TBD", "Released", "Ended"];
+export const STATUS_LABEL: Record<Status, string> = {
+  Airing: "Airing now", Upcoming: "Upcoming", Renewed: "Renewed", TBD: "Waiting for news",
+  Released: "Released movies", Ended: "Ended / Cancelled",
+};
+
+type Ep = { season: number; air_date: string | null };
+
+// TVMaze has no "Renewed" status, so we infer it from the episode list.
+export function tvStatus(showStatus: string, eps: Ep[], today: string): Status {
+  const aired = eps.filter((e) => e.air_date && e.air_date <= today);
+  if (!aired.length) return "Upcoming";
+  const lastSeason = Math.max(...aired.map((e) => e.season));
+  const future = eps.filter((e) => !e.air_date || e.air_date > today);
+  if (future.some((e) => e.season === lastSeason && e.air_date)) return "Airing";
+  if (future.some((e) => e.season > lastSeason)) return "Renewed";
+  return showStatus === "Ended" ? "Ended" : "TBD";
+}
+
+export function movieStatus(releaseDate: string | null, today: string): Status {
+  return !releaseDate || releaseDate > today ? "Upcoming" : "Released";
+}
+
+export function nextAirDate(eps: Ep[], today: string): string | null {
+  return eps.map((e) => e.air_date).filter((d): d is string => !!d && d > today).sort()[0] ?? null;
+}
+
+export const today = () => new Date().toISOString().slice(0, 10);
