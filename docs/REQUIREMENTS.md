@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-14 (switched to Railway + SQLite; phase 1 built).
+> Last updated: 2026-12-14 (phase 2: watchlists + drag and drop).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -17,7 +17,11 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
    - TV: no aired episodes → Upcoming; a future episode in the latest aired season → Airing; any episode (dated or TBA) in a later season → Renewed; otherwise Ended if TVMaze says Ended, else Waiting for news.
    - Movie: release date missing or in the future → Upcoming, else Released.
    - Status is saved when a title is added, and the daily refresh (phase 4) re-computes it. Each tile shows the next air date.
-4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). Drag and drop to reorder, and it must work by touch on phones.
+4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). A title can be in many lists, and only titles in My Shows can be added.
+   - **Lists tab:** create a list by name. Each list shows its name, title count and the first 4 posters.
+   - **List page:** numbered rows (poster, name, next date or status), top = watch first. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
+   - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
+   - Removing a title from My Shows removes it from every list.
 5. **Suggested order** — rule-based, no AI. Preferences per list: prefer fully-dropped seasons; alternate genres (e.g. comedy/suspense); finish shows before starting new ones. A "Suggest order" button re-sorts the list, and the user can still drag afterwards.
 6. **Watched tracking** — mark episodes or movies watched with a date, a 1–5 rating and a short review.
 7. **Weekly email** — upcoming releases for the next 7 days, sent to the email address in Settings.
@@ -25,7 +29,7 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 
 ## 4. Look and feel
 - Tile grid with poster and title, 2 columns on phones and more on desktop.
-- Dark theme. Bottom tab bar: My Shows · Search (Lists, Upcoming and Settings tabs are added in their phases).
+- Dark theme. Bottom tab bar: My Shows · Lists · Search (Upcoming and Settings tabs are added in their phases).
 - Search: one box searches TVMaze (TV) and TMDB (top 10 movies) together. Each result has "+ Add", or "✓ In My Shows" if already added. Adding opens the details page.
 - Details: poster, status badge, next date, network/release, runtime, genres, "Watch on" (TMDB, US region by default), summary, collapsible seasons (seasons with upcoming episodes are open), and "Remove from My Shows".
 
@@ -46,16 +50,16 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 Tables are created automatically on first use (`lib/db.ts`). Built so far:
 - `titles` — id, source (tvmaze|tmdb), source_id (unique with source), kind (tv|movie), name, poster_url, status, genres (json), next_air_date, data (json: summary, network, premiered, runtime, providers…), refreshed_at, added_at
 - `episodes` — id, title_id (deleted with its title), season, number, name, air_date
+- `lists` — id, name (shown in creation order; a `prefs` json column is added in phase 5)
+- `list_items` — list_id, title_id (primary key together; deleted with their list or title), position (1 = top)
 
 Planned:
-- `lists` — id, name, prefs (json), position
-- `list_items` — list_id, title_id, position
 - `watches` — id, title_id, episode_id (nullable), watched_on, rating, review
 - `settings` — email, share_token, prefs
 
 ## 7. Build phases
 1. Search + add + tiles + details + owner login ✅
-2. Watchlists + drag and drop
+2. Watchlists + drag and drop ✅
 3. Watched tracking + reviews
 4. Daily refresh + weekly email
 5. Share link + suggested order
@@ -65,7 +69,7 @@ Planned:
 - [x] Can search and add a TV show and a movie from a phone
 - [x] Details show seasons/episodes, status and where to watch
 - [x] Status rules pass `npm test`
-- [ ] Can create two lists and reorder them by touch
+- [x] Can create lists, add titles, and reorder them by touch (order survives a reload)
 - [ ] Can mark watched with rating/review
 - [ ] Weekly email arrives listing the next 7 days
 - [ ] Share link shows everything read-only; regenerating it kills the old link

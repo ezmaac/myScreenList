@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = { title: "My Screen List" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0a0a" };
 
-const tabs = [["/", "My Shows"], ["/search", "Search"]]; // Lists, Upcoming, Settings arrive in later phases
+const tabs = [["/", "My Shows"], ["/lists", "Lists"], ["/search", "Search"]]; // Upcoming, Settings arrive in later phases
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

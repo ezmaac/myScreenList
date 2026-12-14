@@ -25,6 +25,13 @@ function open() {
       season INTEGER NOT NULL, number INTEGER, name TEXT, air_date TEXT
     );
     CREATE INDEX IF NOT EXISTS episodes_title ON episodes(title_id);
+    CREATE TABLE IF NOT EXISTS lists (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS list_items (
+      list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+      title_id INTEGER NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+      position INTEGER NOT NULL,
+      PRIMARY KEY (list_id, title_id)
+    );
   `);
   return d;
 }
