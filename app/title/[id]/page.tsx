@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { getTitle, getEpisodes, type Details } from "@/lib/titles";
 import { STATUS_LABEL, today, type Status } from "@/lib/status";
-import { removeAction, toggleInListAction } from "../../actions";
+import { removeAction, toggleInListAction, saveWatchAction, markWatchedAction } from "../../actions";
+import { watchesFor, watchKey } from "@/lib/watches";
+import type { WatchRow } from "@/lib/db";
 import { allLists, listIdsForTitle } from "@/lib/lists";
 import { Poster } from "../../tile";
 
@@ -18,6 +20,8 @@ export default async function Title({ params }: { params: Promise<{ id: string }
   const now = today();
   const lists = allLists();
   const inLists = listIdsForTitle(t.id);
+  const w = watchesFor(t.id);
+  const whole = w.get(watchKey(0, 0));
   const facts = [d.network, d.premiered && (t.kind === "movie" ? `Release ${d.premiered}` : `Premiered ${d.premiered}`), d.runtime && `${d.runtime} min`, d.genres.join(", ")].filter(Boolean);
 
   return (
@@ -50,18 +54,55 @@ export default async function Title({ params }: { params: Promise<{ id: string }
         </div>
       )}
       {d.summary && <p className="text-neutral-300">{d.summary}</p>}
+      <details open={t.kind === "movie" || !!whole} className="rounded-lg bg-neutral-900">
+        <summary className="cursor-pointer px-4 py-3 font-semibold">
+          {t.kind === "movie" ? (whole ? `✓ Watched ${whole.watched_on}` : "Watched it?") : "Your rating of the show"} <Stars w={whole} />
+        </summary>
+        <div className="px-4 pb-4"><WatchForm titleId={t.id} season={0} number={0} w={whole} withDate={t.kind === "movie"} /></div>
+      </details>
       {seasons.map((s) => {
         const list = eps.filter((e) => e.season === s);
+        const aired = list.filter((e) => e.number != null && e.air_date && e.air_date <= now);
+        const seen = aired.filter((e) => w.has(watchKey(s, e.number!))).length;
         return (
           <details key={s} open={list.some((e) => !e.air_date || e.air_date >= now)} className="rounded-lg bg-neutral-900">
-            <summary className="cursor-pointer px-4 py-3 font-semibold">Season {s} · {list.length} episodes</summary>
+            <summary className="cursor-pointer px-4 py-3 font-semibold">
+              Season {s} · {list.length} episodes {seen > 0 && <span className="text-sm font-normal text-neutral-400">· {seen}/{aired.length} watched</span>}
+            </summary>
+            {seen < aired.length && (
+              <form action={markWatchedAction} className="px-4">
+                <input type="hidden" name="titleId" value={t.id} />
+                <input type="hidden" name="season" value={s} />
+                <button className="text-sm text-green-400">✓ Mark season {s} watched</button>
+              </form>
+            )}
             <ul className="divide-y divide-neutral-800 px-4 pb-2">
-              {list.map((e) => (
-                <li key={e.id} className="flex justify-between gap-3 py-2 text-sm">
-                  <span className="min-w-0 truncate">{e.number ?? "—"}. {e.name}</span>
-                  <span className={`shrink-0 ${e.air_date && e.air_date <= now ? "text-neutral-500" : "text-green-400"}`}>{e.air_date ?? "TBA"}</span>
-                </li>
-              ))}
+              {list.map((e) => {
+                const canWatch = e.number != null && !!e.air_date && e.air_date <= now;
+                const ew = canWatch ? w.get(watchKey(s, e.number!)) : undefined;
+                const label = <><span className="min-w-0 truncate">{e.number ?? "—"}. {e.name} <Stars w={ew} /></span>
+                  <span className={`shrink-0 ${e.air_date && e.air_date <= now ? "text-neutral-500" : "text-green-400"}`}>{e.air_date ?? "TBA"}</span></>;
+                return (
+                  <li key={e.id} className="flex items-start gap-3 py-1 text-sm">
+                    {canWatch ? (
+                      <form action={markWatchedAction}>
+                        <input type="hidden" name="titleId" value={t.id} />
+                        <input type="hidden" name="season" value={s} />
+                        <input type="hidden" name="number" value={e.number!} />
+                        {ew && <input type="hidden" name="unmark" value="1" />}
+                        <button aria-label={`${ew ? "Unmark" : "Mark"} episode ${e.number} watched`}
+                          className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${ew ? "border-green-500 bg-green-500 text-black" : "border-neutral-600"}`}>{ew ? "✓" : ""}</button>
+                      </form>
+                    ) : <span className="w-7 shrink-0" />}
+                    {canWatch ? (
+                      <details className="min-w-0 flex-1">
+                        <summary className="flex cursor-pointer list-none justify-between gap-3 py-1.5">{label}</summary>
+                        <WatchForm titleId={t.id} season={s} number={e.number!} w={ew} withDate />
+                      </details>
+                    ) : <div className="flex min-w-0 flex-1 justify-between gap-3 py-1.5">{label}</div>}
+                  </li>
+                );
+              })}
             </ul>
           </details>
         );
@@ -71,5 +112,38 @@ export default async function Title({ params }: { params: Promise<{ id: string }
         <button className="rounded-lg border border-red-900 px-4 py-2 text-sm text-red-400">Remove from My Shows</button>
       </form>
     </div>
+  );
+}
+
+const Stars = ({ w }: { w?: WatchRow }) =>
+  w?.rating ? <span className="text-yellow-400">{"★".repeat(w.rating)}</span> : w?.review ? <span>📝</span> : null;
+
+// Save a watch with date, 1–5 rating and short review. "Clear" removes all three.
+function WatchForm({ titleId, season, number, w, withDate }: { titleId: number; season: number; number: number; w?: WatchRow; withDate: boolean }) {
+  return (
+    <form action={saveWatchAction} className="space-y-2 py-2">
+      <input type="hidden" name="titleId" value={titleId} />
+      <input type="hidden" name="season" value={season} />
+      <input type="hidden" name="number" value={number} />
+      {withDate && (
+        <label className="flex items-center gap-2 text-sm text-neutral-400">Watched on
+          <input type="date" name="watchedOn" defaultValue={w?.watched_on ?? today()} className="rounded bg-neutral-800 px-2 py-1 text-white" />
+        </label>
+      )}
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Rating">
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <label key={n} className="cursor-pointer rounded-full border border-neutral-700 px-3 py-1 text-sm has-checked:border-yellow-400 has-checked:bg-yellow-400 has-checked:text-black">
+            <input type="radio" name="rating" value={n} defaultChecked={(w?.rating ?? 0) === n} className="sr-only" />
+            {n ? `${n}★` : "–"}
+          </label>
+        ))}
+      </div>
+      <textarea name="review" defaultValue={w?.review ?? ""} maxLength={1000} rows={2} placeholder="Short review (optional)"
+        className="w-full rounded bg-neutral-800 p-2 text-sm" />
+      <div className="flex gap-3">
+        <button className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black">{!w && withDate ? "✓ Mark watched" : "Save"}</button>
+        {w && <button name="clear" value="1" className="text-sm text-neutral-400">Clear</button>}
+      </div>
+    </form>
   );
 }

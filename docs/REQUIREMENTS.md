@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-14 (phase 2: watchlists + drag and drop).
+> Last updated: 2026-12-14 (phase 3: watched tracking + reviews).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -23,7 +23,11 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
    - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
    - Removing a title from My Shows removes it from every list.
 5. **Suggested order** — rule-based, no AI. Preferences per list: prefer fully-dropped seasons; alternate genres (e.g. comedy/suspense); finish shows before starting new ones. A "Suggest order" button re-sorts the list, and the user can still drag afterwards.
-6. **Watched tracking** — mark episodes or movies watched with a date, a 1–5 rating and a short review.
+6. **Watched tracking** — on the details page:
+   - **Episodes:** tap the circle to tick/untick an aired episode (dated today). "✓ Mark season N watched" ticks every aired episode in it (keeps existing ratings). Tap an episode's name to set the date, a 1–5 rating (– = none) and a short review (max 1000 chars). Unaired, TBA and unnumbered episodes can't be ticked. Season header shows "x/y watched".
+   - **Show / movie:** one rating + review for the whole title. For movies this box is the watch itself ("✓ Mark watched" with a date).
+   - "Clear" or unticking removes the watch **and** its rating/review.
+   - **Progress** on My Shows tiles and list rows: "▶ S2E4" (first aired unwatched episode), "✓ Caught up", or "✓ Watched" (movie). Nothing shows until something is watched.
 7. **Weekly email** — upcoming releases for the next 7 days, sent to the email address in Settings.
 8. **Daily refresh** — re-fetch status and episodes for every title in My Shows.
 
@@ -53,14 +57,15 @@ Tables are created automatically on first use (`lib/db.ts`). Built so far:
 - `lists` — id, name (shown in creation order; a `prefs` json column is added in phase 5)
 - `list_items` — list_id, title_id (primary key together; deleted with their list or title), position (1 = top)
 
+- `watches` — title_id, season, number (primary key together; deleted with their title), watched_on, rating (1–5 or null), review. Keyed by season/number, not episode id, because a refresh re-creates episode rows. season = number = 0 is the whole title.
+
 Planned:
-- `watches` — id, title_id, episode_id (nullable), watched_on, rating, review
 - `settings` — email, share_token, prefs
 
 ## 7. Build phases
 1. Search + add + tiles + details + owner login ✅
 2. Watchlists + drag and drop ✅
-3. Watched tracking + reviews
+3. Watched tracking + reviews ✅
 4. Daily refresh + weekly email
 5. Share link + suggested order
 
@@ -70,6 +75,6 @@ Planned:
 - [x] Details show seasons/episodes, status and where to watch
 - [x] Status rules pass `npm test`
 - [x] Can create lists, add titles, and reorder them by touch (order survives a reload)
-- [ ] Can mark watched with rating/review
+- [x] Can mark watched with rating/review
 - [ ] Weekly email arrives listing the next 7 days
 - [ ] Share link shows everything read-only; regenerating it kills the old link

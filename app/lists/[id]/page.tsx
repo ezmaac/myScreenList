@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { getList, listTitles, titlesNotInList } from "@/lib/lists";
+import { progressMap } from "@/lib/watches";
 import { STATUS_LABEL, type Status } from "@/lib/status";
 import { renameListAction, deleteListAction, toggleInListAction } from "../../actions";
 import { Grid, Poster } from "../../tile";
@@ -12,9 +13,10 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   await requireOwner();
   const list = getList(Number((await params).id));
   if (!list) notFound();
+  const progress = progressMap();
   const items = listTitles(list.id).map((t) => ({
     id: t.id, name: t.name, poster: t.poster_url,
-    sub: t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status],
+    sub: [progress.get(t.id), t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status]].filter(Boolean).join(" · "),
   }));
   const others = titlesNotInList(list.id);
 

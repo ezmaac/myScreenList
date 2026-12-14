@@ -26,4 +26,13 @@ export function nextAirDate(eps: Ep[], today: string): string | null {
   return eps.map((e) => e.air_date).filter((d): d is string => !!d && d > today).sort()[0] ?? null;
 }
 
+// Tile/list label for watch progress. next = first aired unwatched episode as "season:number".
+export function progressLabel(kind: "tv" | "movie", watched: number, next: string | null): string | null {
+  if (!watched) return null;
+  if (kind === "movie") return "✓ Watched";
+  if (!next) return "✓ Caught up";
+  const [s, e] = next.split(":");
+  return `▶ S${s}E${e}`;
+}
+
 export const today = () => new Date().toISOString().slice(0, 10);

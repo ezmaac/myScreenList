@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tvStatus, movieStatus, nextAirDate } from "./status.ts";
+import { tvStatus, movieStatus, nextAirDate, progressLabel } from "./status.ts";
 
 const T = "2026-06-01";
 test("tv status", () => {
@@ -15,4 +15,10 @@ test("movie status + next date", () => {
   assert.equal(movieStatus("2027-01-01", T), "Upcoming");
   assert.equal(movieStatus("2020-01-01", T), "Released");
   assert.equal(nextAirDate([{ season: 1, air_date: "2026-07-01" }, { season: 1, air_date: "2026-06-10" }], T), "2026-06-10");
+});
+test("progress label", () => {
+  assert.equal(progressLabel("tv", 0, "1:1"), null);
+  assert.equal(progressLabel("tv", 3, "2:4"), "▶ S2E4");
+  assert.equal(progressLabel("tv", 10, null), "✓ Caught up");
+  assert.equal(progressLabel("movie", 1, null), "✓ Watched");
 });
