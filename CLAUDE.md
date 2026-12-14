@@ -34,19 +34,16 @@ When a task involves external tools or technical elements that a non-coder would
 - Be as concise as possible. Do not ramble. Less is more.
 
 ## Keep the documentation in sync (required)
-Four documents in `docs/` describe the app and **must be updated in the same change** whenever behaviour, screens, settings, data formats or rules change:
-
-| Document | Audience | Update when… |
-|---|---|---|
-| `docs/REQUIREMENTS.md` | AI/developer rebuilding the app | Any behaviour, rule, screen, API route, schema column, env var, data-import rule or scoring weight changes. Keep the acceptance checklist (§13) true. |
-| `docs/USER_GUIDE.md` | The user | Anything a user sees or does changes (screens, buttons, options, wording, phone layout, FAQ). |
-| `docs/WALKTHROUGH.md` | When presenting the app | A screen or headline feature is added, removed or changes how it's demonstrated. |
-| `docs/ARCHITECTURE.md` | Anyone wanting the big picture | Components, data storage/tables, dependencies, API route count, live-update approach, hosting or configuration change. |
-
-Also update `README.md` when setup, configuration or deployment changes. Bump the "Last updated" date in each document you touch. Before finishing a change, re-read the relevant sections and confirm they still match the code.
+Only two docs exist, to keep context small:
+- `docs/REQUIREMENTS.md` — the single source of truth (behaviour, screens, rules, tables, env vars, stack). Update it in the same change as any behaviour change and keep the §8 checklist true. Bump its "Last updated" line.
+- `README.md` — setup, configuration and deployment only.
+Do not create user guides, walkthroughs or architecture docs unless asked; put short user-facing notes in REQUIREMENTS instead.
 
 ## Layout
-- TBD
+- `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI)
+- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `auth.ts`
+- `docs/REQUIREMENTS.md` — spec
 
 ## Conventions
-- TBD
+- TypeScript, Next.js App Router + server actions, Tailwind, SQLite (`node:sqlite`), Railway. Phone-first UI.
+- Test: `npm test` (unit) and `npm run build`. In the cloud sandbox, run the server with `NODE_USE_ENV_PROXY=1 TMDB_API_KEY=proxy-injected`.

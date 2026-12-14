@@ -1,44 +1,75 @@
 # My Screen List — Build Specification
 
-> **Purpose of this document.** A complete, self-contained specification for (re)building the My Screen List web application. Give it to an AI coding assistant (Claude Code, Antigravity, etc.) or a developer, together with the data files listed in §14, and ask them to build the app. It describes *what* the app must do and the decisions already made, plus the reference architecture of the current build.
->
-> **Keep this document current.** Every change to the app's behaviour must be reflected here (see `CLAUDE.md`). Last updated: 2026-11-23 (show/hide password toggle; invite code management).
-
----
+> Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
+> Last updated: 2026-12-14 (phase 2: watchlists + drag and drop).
 
 ## 1. Overview
+A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
 
-A private web app that tracks the TV shows and Movies I watch on all streaming platforms and cable, and allows me to manage a few different versions of watchlists to ensure I don't forget to watch.
-Core ideas:
-- A general list of TV shows and movies that I watch
-- The list should allow selection of TV shows or Movies that have been released or have upcoming release dates.  The app should support a search ability to lookup a show detail when trying to select items to add to the list
-- The app should provide details on the show including seasons and episode details, general info about the show, its current status (eg. active, renewed, cancelled)
-- The ability to be alerted and informed of upcoming release dates
-- The ability to create mulitple watch priority lists (eg. shows to watch alone, shows to watch with my wife, etc)
-- Ability to track which episodes or movies have been watched and when, provide a short review, etc.
+## 2. Users
+- **Owner (me):** full edit access. Logs in with one password (`APP_PASSWORD`), with a show/hide toggle. A signed, httpOnly cookie keeps them logged in for a year. Every page except `/login` requires it.
+- **Friends:** read-only access through a **secret share link** (`/s/<token>`). No friend accounts. Owner can regenerate the token to revoke old links.
 
-## 2. Users and roles
-
-The application should support a single viewer favorites shows and watchlists.  However, it should also allow the ability for the user to share read access to the site for friends to review.
-
-Rules:
-- The user must create a list of MyShows for the app to track further details on.
-- This list of selected shows can be used to create watch lists that allow user to manage a prioritized list of the shows to watch in the order they wish to watch them
-- The user should select a few watch list preferences (eg. prefer to watch when most or all episodes have dropped, want to alternate comedy with suspense, etc.)
-- The app should use the preferences to suggest a watch order
-- The user should be able to easily drag and drop shows in the watchlist to re-order the viewing list
-- The app should regularly refresh the status of shows and organize the selected shows accordingly (eg. Active, Renewed, Cancelled, etc.)
-
-## 3. Data Sources
-
-- TV data can be obtained from the TVMAZE api.
-- Movie data can be obtained from TMDB
-
+## 3. Features
+1. **My Shows** — search TV (TVMaze) and movies (TMDB), including upcoming titles, and add them to My Shows. Every other feature uses this list.
+2. **Details** — overview, genres, network/platform, "where to watch" (TMDB providers), seasons and episodes with air dates, and status.
+3. **Status groups** — My Shows grouped, in this order: Airing now, Upcoming, Renewed, Waiting for news, Released movies, Ended / Cancelled. TVMaze has no "Renewed" value, so the app infers it from the episode list (`lib/status.ts`):
+   - TV: no aired episodes → Upcoming; a future episode in the latest aired season → Airing; any episode (dated or TBA) in a later season → Renewed; otherwise Ended if TVMaze says Ended, else Waiting for news.
+   - Movie: release date missing or in the future → Upcoming, else Released.
+   - Status is saved when a title is added, and the daily refresh (phase 4) re-computes it. Each tile shows the next air date.
+4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). A title can be in many lists, and only titles in My Shows can be added.
+   - **Lists tab:** create a list by name. Each list shows its name, title count and the first 4 posters.
+   - **List page:** numbered rows (poster, name, next date or status), top = watch first. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
+   - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
+   - Removing a title from My Shows removes it from every list.
+5. **Suggested order** — rule-based, no AI. Preferences per list: prefer fully-dropped seasons; alternate genres (e.g. comedy/suspense); finish shows before starting new ones. A "Suggest order" button re-sorts the list, and the user can still drag afterwards.
+6. **Watched tracking** — mark episodes or movies watched with a date, a 1–5 rating and a short review.
+7. **Weekly email** — upcoming releases for the next 7 days, sent to the email address in Settings.
+8. **Daily refresh** — re-fetch status and episodes for every title in My Shows.
 
 ## 4. Look and feel
-- The lists should support a tile view of each TV show that includes The TV show icon and title.
-- The ability to drag and drop when organizing lists
+- Tile grid with poster and title, 2 columns on phones and more on desktop.
+- Dark theme. Bottom tab bar: My Shows · Lists · Search (Upcoming and Settings tabs are added in their phases).
+- Search: one box searches TVMaze (TV) and TMDB (top 10 movies) together. Each result has "+ Add", or "✓ In My Shows" if already added. Adding opens the details page.
+- Details: poster, status badge, next date, network/release, runtime, genres, "Watch on" (TMDB, US region by default), summary, collapsible seasons (seasons with upcoming episodes are open), and "Remove from My Shows".
 
+## 5. Tech stack
+| Piece | Choice |
+|---|---|
+| App | Next.js 15 (App Router, TypeScript, server actions), Tailwind 4 |
+| Hosting + scheduled jobs | Railway (one always-on service; cron for daily refresh and weekly email) |
+| Database | SQLite via Node's built-in `node:sqlite` (Node ≥ 22.13), one file on a Railway volume |
+| Auth | Single owner password (`APP_PASSWORD`) + signed cookie |
+| Email | Resend |
+| Drag and drop | dnd-kit (touch support) |
+| Data | TVMaze (no key), TMDB (API key) |
 
-## 5. Notifications (email)
-- the app should send an email weekly to alert about upcoming releases.  the email address to mail should be part of the user preferences
+**Env vars:** `APP_PASSWORD` (owner password), `TMDB_API_KEY` (TMDB **API Read Access Token**), `DB_PATH` (default `data/app.db`; `/data/app.db` on Railway), `WATCH_REGION` (default `US`). Later: `RESEND_API_KEY` (phase 4).
+
+## 6. Data (tables)
+Tables are created automatically on first use (`lib/db.ts`). Built so far:
+- `titles` — id, source (tvmaze|tmdb), source_id (unique with source), kind (tv|movie), name, poster_url, status, genres (json), next_air_date, data (json: summary, network, premiered, runtime, providers…), refreshed_at, added_at
+- `episodes` — id, title_id (deleted with its title), season, number, name, air_date
+- `lists` — id, name (shown in creation order; a `prefs` json column is added in phase 5)
+- `list_items` — list_id, title_id (primary key together; deleted with their list or title), position (1 = top)
+
+Planned:
+- `watches` — id, title_id, episode_id (nullable), watched_on, rating, review
+- `settings` — email, share_token, prefs
+
+## 7. Build phases
+1. Search + add + tiles + details + owner login ✅
+2. Watchlists + drag and drop ✅
+3. Watched tracking + reviews
+4. Daily refresh + weekly email
+5. Share link + suggested order
+
+## 8. Acceptance checklist
+- [x] Owner password login; wrong password is rejected
+- [x] Can search and add a TV show and a movie from a phone
+- [x] Details show seasons/episodes, status and where to watch
+- [x] Status rules pass `npm test`
+- [x] Can create lists, add titles, and reorder them by touch (order survives a reload)
+- [ ] Can mark watched with rating/review
+- [ ] Weekly email arrives listing the next 7 days
+- [ ] Share link shows everything read-only; regenerating it kills the old link
