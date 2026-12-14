@@ -41,7 +41,7 @@ Do not create user guides, walkthroughs or architecture docs unless asked; put s
 
 ## Layout
 - `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI)
-- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `auth.ts`
+- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `auth.ts`
 - `docs/REQUIREMENTS.md` — spec
 
 ## Conventions

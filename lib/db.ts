@@ -32,6 +32,14 @@ function open() {
       position INTEGER NOT NULL,
       PRIMARY KEY (list_id, title_id)
     );
+    -- Keyed by season/number (not episode id) so it survives the episode re-fetch in saveTitle.
+    -- season = number = 0 is the whole title (a movie watch, or a rating/review of a whole show).
+    CREATE TABLE IF NOT EXISTS watches (
+      title_id INTEGER NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+      season INTEGER NOT NULL, number INTEGER NOT NULL,
+      watched_on TEXT NOT NULL, rating INTEGER, review TEXT,
+      PRIMARY KEY (title_id, season, number)
+    );
   `);
   return d;
 }
@@ -46,3 +54,4 @@ export type TitleRow = {
   data: string; refreshed_at: string;
 };
 export type EpisodeRow = { id: number; title_id: number; season: number; number: number | null; name: string | null; air_date: string | null };
+export type WatchRow = { title_id: number; season: number; number: number; watched_on: string; rating: number | null; review: string | null };

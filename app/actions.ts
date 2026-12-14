@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { logIn, requireOwner } from "@/lib/auth";
 import { saveTitle, removeTitle } from "@/lib/titles";
 import * as lists from "@/lib/lists";
+import * as watches from "@/lib/watches";
+import { today } from "@/lib/status";
 
 export async function loginAction(_: string | null, form: FormData) {
   if (!(await logIn(String(form.get("password") ?? "")))) return "Wrong password";
@@ -60,4 +62,29 @@ export async function reorderListAction(listId: number, titleIds: number[]) {
   await requireOwner();
   lists.reorderList(listId, titleIds);
   revalidatePath("/lists", "layout");
+}
+
+// ---- Watched tracking (season = number = 0 means the whole title) ----
+
+// One form for save and "clear" (clear removes the watch, its rating and review).
+export async function saveWatchAction(form: FormData) {
+  await requireOwner();
+  const [t, s, n] = [num(form, "titleId"), num(form, "season"), num(form, "number")];
+  if (form.get("clear")) watches.deleteWatch(t, s, n);
+  else {
+    const rating = num(form, "rating");
+    const review = String(form.get("review") ?? "").trim().slice(0, 1000);
+    watches.saveWatch(t, s, n, String(form.get("watchedOn") || today()), rating >= 1 && rating <= 5 ? rating : null, review || null);
+  }
+  revalidatePath("/", "layout");
+}
+
+// One tap: tick/untick an episode, or (no number) mark a whole season watched.
+export async function markWatchedAction(form: FormData) {
+  await requireOwner();
+  const [t, s] = [num(form, "titleId"), num(form, "season")];
+  if (!form.get("number")) watches.markSeason(t, s);
+  else if (form.get("unmark")) watches.deleteWatch(t, s, num(form, "number"));
+  else watches.saveWatch(t, s, num(form, "number"), today(), null, null);
+  revalidatePath("/", "layout");
 }
