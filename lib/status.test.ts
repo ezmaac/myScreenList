@@ -28,5 +28,7 @@ test("weekly email timing + dates", () => {
   assert.equal(weeklyEmailDue(mon9, "2026-12-14"), false);
   assert.equal(weeklyEmailDue(mon7, ""), false);
   assert.equal(weeklyEmailDue(tue9, ""), false);
+  assert.equal(weeklyEmailDue(tue9, "", 2, 9), true);
+  assert.equal(weeklyEmailDue(tue9, "", 2, 10), false);
   assert.equal(addDays("2026-12-28", 7), "2027-01-04");
 });

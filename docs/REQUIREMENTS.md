@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-15 (phase 4: daily refresh, weekly email, Upcoming + Settings tabs).
+> Last updated: 2026-12-15 (sorting, collapsible My Shows sections, logos on Upcoming, configurable email day/time).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -13,13 +13,13 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 ## 3. Features
 1. **My Shows** — search TV (TVMaze) and movies (TMDB), including upcoming titles, and add them to My Shows. Every other feature uses this list.
 2. **Details** — overview, genres, network/platform, "where to watch" (TMDB providers), seasons and episodes with air dates, and status.
-3. **Status groups** — My Shows grouped, in this order: Airing now, Upcoming, Renewed, Waiting for news, Released movies, Ended / Cancelled. TVMaze has no "Renewed" value, so the app infers it from the episode list (`lib/status.ts`):
+3. **Status groups** — My Shows grouped, in this order: Airing now, Upcoming, Renewed, Waiting for news, Released movies, Ended / Cancelled. Each section folds open/closed by tapping its heading; the choice is remembered on that device. A "Sort: Next date | A–Z" toggle orders the tiles inside every section (saved as `shows_sort`). TVMaze has no "Renewed" value, so the app infers it from the episode list (`lib/status.ts`):
    - TV: no aired episodes → Upcoming; a future episode in the latest aired season → Airing; any episode (dated or TBA) in a later season → Renewed; otherwise Ended if TVMaze says Ended, else Waiting for news.
    - Movie: release date missing or in the future → Upcoming, else Released.
    - Status is saved when a title is added, and the daily refresh re-computes it. Each tile shows the next air date.
 4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). A title can be in many lists, and only titles in My Shows can be added.
    - **Lists tab:** create a list by name. Each list shows its name, title count and the first 4 posters.
-   - **List page:** numbered rows (poster, name, next date or status), top = watch first. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
+   - **List page:** numbered rows (poster, name, next date or status), top = watch first. "Sort once: Next date | A–Z" rewrites the order in one tap (no date = last); dragging still works after. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
    - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
    - Removing a title from My Shows removes it from every list.
 5. **Suggested order** — rule-based, no AI. Preferences per list: prefer fully-dropped seasons; alternate genres (e.g. comedy/suspense); finish shows before starting new ones. A "Suggest order" button re-sorts the list, and the user can still drag afterwards.
@@ -29,9 +29,9 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
    - "Clear" or unticking removes the watch **and** its rating/review.
    - **Seasons:** only open seasons send their episodes (big shows like Jeopardy! have ~10,000). Open by default: seasons with upcoming/TBA episodes and the season you're up to; tap a closed season to open it.
    - **Progress** on My Shows tiles and list rows: "▶ S2E4" (first aired unwatched episode), "✓ Caught up", or "✓ Watched" (movie). Nothing shows until something is watched.
-7. **Weekly email** — every Monday from 8am (server time zone, `TZ`): episodes and movies releasing in the next 7 days, grouped by day, sent via Resend to the address saved in Settings. Sent once per Monday (`last_email` setting). "Send it now" in Settings sends it immediately and shows any error.
+7. **Weekly email** — on the day and from the hour chosen in Settings (default Monday 8am, server time zone `TZ`): episodes and movies releasing in the next 7 days, grouped by day, sent via Resend to the address saved in Settings. Sent once on that day (`last_email` setting). "Send it now" in Settings sends it immediately and shows any error.
 8. **Daily refresh** — an hourly timer inside the app (`instrumentation.ts` → `lib/jobs.ts`; no Railway cron, because a cron service can't reach the SQLite volume) re-fetches every title not refreshed in 20 hours, one at a time, 0.6 s apart. A failed title keeps its old data and is retried next hour. "Refresh everything now" in Settings refreshes all.
-9. **Upcoming tab** — the next 30 days of episodes and movie releases from My Shows, grouped by day; tap to open the title.
+9. **Upcoming tab** — the next 30 days of episodes and movie releases from My Shows, grouped by day: poster, name, episode, and the network logo (TMDB; falls back to the first streaming service's logo, then the network name). Tap to open the title.
 
 ## 4. Look and feel
 - Tile grid with poster and title, 2 columns on phones and more on desktop.
@@ -54,14 +54,14 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 
 ## 6. Data (tables)
 Tables are created automatically on first use (`lib/db.ts`). Built so far:
-- `titles` — id, source (tvmaze|tmdb), source_id (unique with source), kind (tv|movie), name, poster_url, status, genres (json), next_air_date, data (json: summary, network, premiered, runtime, providers…), refreshed_at, added_at
+- `titles` — id, source (tvmaze|tmdb), source_id (unique with source), kind (tv|movie), name, poster_url, status, genres (json), next_air_date, data (json: summary, network, premiered, runtime, providers, logo…), refreshed_at, added_at
 - `episodes` — id, title_id (deleted with its title), season, number, name, air_date
 - `lists` — id, name (shown in creation order; a `prefs` json column is added in phase 5)
 - `list_items` — list_id, title_id (primary key together; deleted with their list or title), position (1 = top)
 
 - `watches` — title_id, season, number (primary key together; deleted with their title), watched_on, rating (1–5 or null), review. Keyed by season/number, not episode id, because a refresh re-creates episode rows. season = number = 0 is the whole title.
 
-- `settings` — key, value. Keys so far: `email`, `last_email` (date). Phase 5 adds `share_token`.
+- `settings` — key, value. Keys so far: `email`, `email_day` (0 = Sunday), `email_hour` (0–23), `last_email` (date), `shows_sort` (date|title). Phase 5 adds `share_token`.
 
 ## 7. Build phases
 1. Search + add + tiles + details + owner login ✅

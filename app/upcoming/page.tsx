@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { upcoming } from "@/lib/jobs";
+import { NetworkLogo } from "../tile";
 
 export const dynamic = "force-dynamic";
 
@@ -20,9 +21,16 @@ export default async function UpcomingPage() {
           <ul className="divide-y divide-neutral-800 rounded-lg bg-neutral-900">
             {items.filter((i) => i.date === d).map((i) => (
               <li key={i.titleId + i.what}>
-                <Link href={`/title/${i.titleId}`} className="block px-4 py-3">
-                  <p className="font-medium">{i.name}</p>
-                  <p className="truncate text-sm text-neutral-400">{i.what}</p>
+                <Link href={`/title/${i.titleId}`} className="flex items-center gap-3 px-3 py-2">
+                  {i.poster
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={i.poster} alt="" loading="lazy" className="h-16 w-11 shrink-0 rounded bg-neutral-800 object-cover" />
+                    : <div className="h-16 w-11 shrink-0 rounded bg-neutral-800" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{i.name}</p>
+                    <p className="truncate text-sm text-neutral-400">{i.what}</p>
+                  </div>
+                  <NetworkLogo logo={i.logo} name={i.network} />
                 </Link>
               </li>
             ))}

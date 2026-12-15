@@ -38,3 +38,11 @@ export function reorderList(listId: number, titleIds: number[]) {
   try { titleIds.forEach((t, i) => upd.run(i + 1, listId, t)); d.exec("COMMIT"); }
   catch (e) { d.exec("ROLLBACK"); throw e; }
 }
+
+// Next date first (titles with no date last), or A–Z by name.
+export function sortList(listId: number, by: "date" | "title") {
+  const order = by === "title" ? "t.name COLLATE NOCASE" : "t.next_air_date IS NULL, t.next_air_date, t.name COLLATE NOCASE";
+  const ids = (db().prepare(`SELECT t.id FROM list_items i JOIN titles t ON t.id = i.title_id WHERE i.list_id = ? ORDER BY ${order}`)
+    .all(listId) as { id: number }[]).map((r) => r.id);
+  reorderList(listId, ids);
+}

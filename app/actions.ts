@@ -98,7 +98,10 @@ const back = (msg: string) => redirect(`/settings?msg=${encodeURIComponent(msg)}
 export async function saveEmailAction(form: FormData) {
   await requireOwner();
   setSetting("email", String(form.get("email") ?? "").trim());
-  back("Email saved.");
+  const [day, hour] = [num(form, "day"), num(form, "hour")];
+  if (day >= 0 && day <= 6) setSetting("email_day", String(day));
+  if (hour >= 0 && hour <= 23) setSetting("email_hour", String(hour));
+  back("Email settings saved.");
 }
 
 export async function testEmailAction() {
@@ -112,4 +115,18 @@ export async function refreshNowAction() {
   const { ok, failed } = await refreshStale(true);
   revalidatePath("/", "layout");
   back(`Refreshed ${ok} title(s)${failed ? `, ${failed} failed (will retry next hour)` : ""}.`);
+}
+
+// ---- Sorting ----
+export async function sortShowsAction(form: FormData) {
+  await requireOwner();
+  setSetting("shows_sort", form.get("by") === "title" ? "title" : "date");
+  revalidatePath("/");
+}
+
+// One-tap re-sort of a list (rewrites its order; dragging still works afterwards).
+export async function sortListAction(form: FormData) {
+  await requireOwner();
+  lists.sortList(num(form, "listId"), form.get("by") === "title" ? "title" : "date");
+  revalidatePath("/lists", "layout");
 }

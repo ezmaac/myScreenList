@@ -22,3 +22,24 @@ export function Tile({ href, poster, name, sub }: { href: string; poster: string
     </Link>
   );
 }
+
+// Network / streaming logo on a white chip (most logos are dark on transparent); falls back to the name.
+export function NetworkLogo({ logo, name }: { logo: string | null; name: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (logo) return <img src={logo} alt={name ?? ""} title={name ?? ""} className="h-7 w-14 shrink-0 rounded bg-white object-contain p-1" />;
+  return name ? <span className="max-w-20 shrink-0 truncate text-xs text-neutral-500">{name}</span> : null;
+}
+
+// "Date | A–Z" buttons. With `by`, the current choice is highlighted (My Shows); without, they're one-tap actions (lists).
+export function SortToggle({ action, by, hidden = {}, label = "Sort:" }:
+  { action: (f: FormData) => Promise<void>; by?: string; hidden?: Record<string, string | number>; label?: string }) {
+  return (
+    <form action={action} className="flex items-center gap-1 text-xs text-neutral-400">
+      {label}
+      {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+      {[["date", "Next date"], ["title", "A–Z"]].map(([v, l]) => (
+        <button key={v} name="by" value={v} className={`rounded-full px-3 py-1 ${by === v ? "bg-white text-black" : "border border-neutral-700 text-neutral-300"}`}>{l}</button>
+      ))}
+    </form>
+  );
+}

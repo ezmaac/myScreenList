@@ -40,5 +40,5 @@ export const ymd = (d: Date) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD
 export const today = () => ymd(new Date());
 export const addDays = (day: string, n: number) => { const d = new Date(day + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 
-// Weekly email: Mondays from 8am local, once per day.
-export const weeklyEmailDue = (now: Date, lastSent: string) => now.getDay() === 1 && now.getHours() >= 8 && lastSent !== ymd(now);
+// Weekly email: on the chosen weekday (0 = Sunday) from the chosen hour, local time, once per day.
+export const weeklyEmailDue = (now: Date, lastSent: string, day = 1, hour = 8) => now.getDay() === day && now.getHours() >= hour && lastSent !== ymd(now);
