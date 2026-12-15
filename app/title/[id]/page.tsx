@@ -8,6 +8,7 @@ import { watchesFor, watchKey } from "@/lib/watches";
 import type { WatchRow } from "@/lib/db";
 import { allLists, listIdsForTitle } from "@/lib/lists";
 import { Poster } from "../../tile";
+import { Submit } from "../../submit";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,15 @@ export default async function Title({ params, searchParams }: { params: Promise<
           <p className="font-semibold">{t.kind === "movie" ? `✓ Watched ${whole.watched_on}` : "Rating"} <Stars w={whole} /></p>
           {whole.review && <p className="mt-1 text-neutral-300">“{whole.review}”</p>}
         </div>
+      )}
+      {owner && t.kind === "tv" && nextUp && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-green-400">✓✓ Mark all seasons watched</summary>
+          <form action={markWatchedAction} className="mt-2">
+            <input type="hidden" name="titleId" value={t.id} />
+            <Submit name="ep" value="every" className="rounded-lg bg-green-500 px-4 py-2 font-semibold text-black">Yes, mark every aired episode watched</Submit>
+          </form>
+        </details>
       )}
       {/* Big shows have thousands of episodes, so each season shares ONE form (buttons point at it via form=)
           and only the tapped episode (?ep=season-number) renders its rating editor. */}

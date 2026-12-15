@@ -2,6 +2,7 @@ import { requireOwner } from "@/lib/auth";
 import { db, getSetting } from "@/lib/db";
 import { emailSchedule } from "@/lib/jobs";
 import { headers } from "next/headers";
+import { Submit } from "../submit";
 import { saveEmailAction, testEmailAction, refreshNowAction, shareAction } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +34,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <select name="hour" defaultValue={hour} aria-label="Time" className={sel}>
               {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
             </select>
-            <button className="rounded-lg bg-white px-4 py-2 font-semibold text-black">Save</button>
+            <Submit className="rounded-lg bg-white px-4 py-2 font-semibold text-black">Save</Submit>
           </div>
         </form>
-        <form action={testEmailAction}><button className={btn}>Send it now</button></form>
+        <form action={testEmailAction}><Submit className={btn}>Send it now</Submit></form>
       </section>
 
       <section className="space-y-3 rounded-lg bg-neutral-900 p-4">
@@ -44,15 +45,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="text-sm text-neutral-400">Anyone with the link can see My Shows, Upcoming, your lists, and your ratings and reviews. They can't change anything.</p>
         {shareUrl && <input readOnly value={shareUrl} aria-label="Share link" className="w-full rounded-lg bg-neutral-800 px-3 py-2 text-sm" />}
         <form action={shareAction} className="flex flex-wrap gap-2">
-          <button name="do" value="new" className={btn}>{shareUrl ? "Make a new link (old one stops working)" : "Create share link"}</button>
-          {shareUrl && <button name="do" value="off" className={`${btn} text-red-400`}>Turn off sharing</button>}
+          <Submit name="do" value="new" className={btn}>{shareUrl ? "Make a new link (old one stops working)" : "Create share link"}</Submit>
+          {shareUrl && <Submit name="do" value="off" className={`${btn} text-red-400`}>Turn off sharing</Submit>}
         </form>
       </section>
 
       <section className="space-y-3 rounded-lg bg-neutral-900 p-4">
         <h2 className="font-semibold">Daily refresh</h2>
         <p className="text-sm text-neutral-400">Statuses and episodes update automatically every day. Oldest data: {oldest ? `${oldest} UTC` : "—"}.</p>
-        <form action={refreshNowAction}><button className={btn}>Refresh everything now</button></form>
+        <form action={refreshNowAction}><Submit className={btn}>Refresh everything now</Submit></form>
       </section>
     </div>
   );
