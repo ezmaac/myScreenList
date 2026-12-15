@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-15 (phase 5: share link, suggested order; My Shows watched filter).
+> Last updated: 2026-12-15 (phase 5: share link, suggested order; My Shows watched filter; list: mark all watched, hide caught up, sort by oldest).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -21,7 +21,7 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
    - Status is saved when a title is added, and the daily refresh re-computes it. Each tile shows the next air date.
 4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). A title can be in many lists, and only titles in My Shows can be added.
    - **Lists tab:** create a list by name. Each list shows its name, title count and the first 4 posters.
-   - **List page:** numbered rows (poster, name, next date or status), top = watch first. "Sort once: Next date | A–Z" rewrites the order in one tap (no date = last); dragging still works after. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
+   - **List page:** numbered rows (poster, name, next date or status), top = watch first. "Sort once: Next date | Oldest | A–Z" rewrites the order in one tap (Oldest = earliest premiere/release first; no date = last); dragging still works after. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. ✓✓ (shows with an aired unwatched episode) asks to confirm, then marks every aired episode of every season watched (specials excluded; keeps existing ratings). "Hide caught up" hides started titles with nothing left to watch (remembered on that device); hidden rows keep their place and numbering, and dragging the visible ones still saves the full order. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
    - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
    - Removing a title from My Shows removes it from every list.
 5. **Suggested order** — rule-based, no AI (`suggestOrder` in `lib/status.ts`). On a list page, "✨ Suggest order" has three checkboxes (saved per list, all on by default) and a button that rewrites the order; dragging still works after.

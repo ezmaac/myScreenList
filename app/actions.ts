@@ -82,12 +82,13 @@ export async function saveWatchAction(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-// One tap from a season's shared form: ep = "season:number" (tick), "season:number:unmark", or "season:all".
+// One tap from a season's shared form: ep = "season:number" (tick), "season:number:unmark", "season:all", or "every" (all seasons).
 export async function markWatchedAction(form: FormData) {
   await requireOwner();
   const t = num(form, "titleId");
   const [s, n, unmark] = String(form.get("ep")).split(":");
-  if (n === "all") watches.markSeason(t, Number(s));
+  if (s === "every") watches.markSeason(t);
+  else if (n === "all") watches.markSeason(t, Number(s));
   else if (unmark) watches.deleteWatch(t, Number(s), Number(n));
   else watches.saveWatch(t, Number(s), Number(n), today(), null, null);
   revalidatePath("/", "layout");
@@ -128,7 +129,8 @@ export async function sortShowsAction(form: FormData) {
 // One-tap re-sort of a list (rewrites its order; dragging still works afterwards).
 export async function sortListAction(form: FormData) {
   await requireOwner();
-  lists.sortList(num(form, "listId"), form.get("by") === "title" ? "title" : "date");
+  const by = form.get("by");
+  lists.sortList(num(form, "listId"), by === "title" || by === "oldest" ? by : "date");
   revalidatePath("/lists", "layout");
 }
 

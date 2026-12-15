@@ -15,11 +15,13 @@ export const saveWatch = (titleId: number, season: number, number: number, on: s
 export const deleteWatch = (titleId: number, season: number, number: number) =>
   db().prepare("DELETE FROM watches WHERE title_id = ? AND season = ? AND number = ?").run(titleId, season, number);
 
-// Marks every aired, numbered episode of a season watched today (keeps existing dates, ratings and reviews).
-export const markSeason = (titleId: number, season: number) =>
+// Marks every aired, numbered episode of one season (or, with no season, of every season) watched today
+// (keeps existing dates, ratings and reviews). Specials (season 0) only when asked for by season.
+export const markSeason = (titleId: number, season?: number) =>
   db().prepare(`INSERT OR IGNORE INTO watches (title_id, season, number, watched_on)
-    SELECT title_id, season, number, ? FROM episodes WHERE title_id = ? AND season = ? AND number IS NOT NULL AND air_date <= ?`)
-    .run(today(), titleId, season, today());
+    SELECT title_id, season, number, ?1 FROM episodes WHERE title_id = ?2 AND (?3 IS NULL AND season > 0 OR season = ?3)
+      AND number IS NOT NULL AND air_date <= ?1`)
+    .run(today(), titleId, season ?? null);
 
 // "▶ S2E4" / "✓ Caught up" / "✓ Watched" for every title that has been started.
 export function progressMap() {
