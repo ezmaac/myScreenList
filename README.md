@@ -18,6 +18,6 @@ Phone-first tracker for TV shows and movies, with drag-and-drop watchlists and w
 2. Without a verified domain, Resend only sends to the email you signed up with, so save that address in the app's **Settings** tab, then tap **Send it now** to test.
 3. To send to any address: Resend → **Domains → Add Domain**, follow its DNS steps, then set `EMAIL_FROM` (e.g. `My Screen List <tv@yourdomain.com>`).
 
-The daily refresh and Monday email run inside the app; no Railway cron needed.
+The daily refresh and weekly email (day and time set in the app's Settings) run inside the app; no Railway cron needed.
 
 Back up the database by downloading `/data/app.db` (automated backup comes in a later phase).

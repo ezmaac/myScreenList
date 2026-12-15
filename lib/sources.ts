@@ -2,12 +2,14 @@
 const TVMAZE = "https://api.tvmaze.com";
 const TMDB = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/w342";
+const LOGO = "https://image.tmdb.org/t/p/w92";
 const REGION = process.env.WATCH_REGION || "US";
 
 export type SearchResult = { source: "tvmaze" | "tmdb"; sourceId: number; kind: "tv" | "movie"; name: string; year: string; poster: string | null; sub: string };
 export type Details = {
   kind: "tv" | "movie"; name: string; poster: string | null; showStatus: string; genres: string[];
   summary: string; network: string; premiered: string | null; runtime: number | null; providers: string[];
+  logo: string | null; // network logo (TV) or first streaming service logo (movies)
   episodes: { season: number; number: number | null; name: string; air_date: string | null }[];
 };
 
@@ -22,8 +24,10 @@ async function get<T>(url: string, tmdb = false): Promise<T> {
 
 const strip = (html?: string | null) => (html ?? "").replace(/<[^>]+>/g, "").trim();
 
-type TmdbProviders = { results?: Record<string, { flatrate?: { provider_name: string }[] }> };
-const providerNames = (p?: TmdbProviders) => (p?.results?.[REGION]?.flatrate ?? []).map((x) => x.provider_name);
+type TmdbProviders = { results?: Record<string, { flatrate?: { provider_name: string; logo_path: string | null }[] }> };
+const flatrate = (p?: TmdbProviders) => p?.results?.[REGION]?.flatrate ?? [];
+const providerNames = (p?: TmdbProviders) => flatrate(p).map((x) => x.provider_name);
+const logoUrl = (path?: string | null) => (path ? LOGO + path : null);
 
 export async function search(q: string): Promise<SearchResult[]> {
   const [tv, movies] = await Promise.allSettled([
@@ -41,24 +45,37 @@ export async function search(q: string): Promise<SearchResult[]> {
   return out;
 }
 
-async function tvProviders(imdb?: string | null): Promise<string[]> {
-  if (!imdb) return [];
+// "Where to watch" + network logo from TMDB (same number of requests as before).
+// TMDB id: by IMDb id, else TheTVDB id, else name + first-air year (some TVMaze shows have no external ids).
+async function tmdbTvId(s: any): Promise<number | undefined> {
+  const find = async (id: string | number | null | undefined, src: string) => id
+    ? (await get<{ tv_results: { id: number }[] }>(`${TMDB}/find/${id}?external_source=${src}`, true)).tv_results[0]?.id : undefined;
+  const byName = async (year?: string) =>
+    (await get<{ results: { id: number }[] }>(`${TMDB}/search/tv?query=${encodeURIComponent(s.name)}${year ? `&first_air_date_year=${year}` : ""}`, true)).results[0]?.id;
+  return (await find(s.externals?.imdb, "imdb_id")) ?? (await find(s.externals?.thetvdb, "tvdb_id"))
+    ?? (s.premiered && (await byName(s.premiered.slice(0, 4)))) ?? (await byName());
+}
+
+async function tvExtras(show: any): Promise<{ providers: string[]; logo: string | null }> {
   try {
-    const found = await get<{ tv_results: { id: number }[] }>(`${TMDB}/find/${imdb}?external_source=imdb_id`, true);
-    const id = found.tv_results[0]?.id;
-    return id ? providerNames(await get<TmdbProviders>(`${TMDB}/tv/${id}/watch/providers`, true)) : [];
+    const id = await tmdbTvId(show);
+    if (!id) return { providers: [], logo: null };
+    const tv = await get<any>(`${TMDB}/tv/${id}?append_to_response=watch/providers`, true);
+    // Network logo, else the first streaming service's logo (e.g. syndicated shows have no network logo).
+    return { providers: providerNames(tv["watch/providers"]), logo: logoUrl(tv.networks?.find((n: any) => n.logo_path)?.logo_path ?? flatrate(tv["watch/providers"])[0]?.logo_path) };
   } catch {
-    return []; // "where to watch" is nice-to-have; never block adding a show
+    return { providers: [], logo: null }; // nice-to-have; never block adding a show
   }
 }
 
 export async function fetchDetails(source: string, id: number): Promise<Details> {
   if (source === "tvmaze") {
     const s = await get<any>(`${TVMAZE}/shows/${id}?embed=episodes`);
+    const extras = await tvExtras(s);
     return {
       kind: "tv", name: s.name, poster: s.image?.original ?? s.image?.medium ?? null, showStatus: s.status,
       genres: s.genres ?? [], summary: strip(s.summary), network: s.network?.name ?? s.webChannel?.name ?? "",
-      premiered: s.premiered, runtime: s.averageRuntime ?? s.runtime ?? null, providers: await tvProviders(s.externals?.imdb),
+      premiered: s.premiered, runtime: s.averageRuntime ?? s.runtime ?? null, providers: extras.providers, logo: extras.logo,
       episodes: (s._embedded?.episodes ?? []).map((e: any) => ({ season: e.season, number: e.number, name: e.name, air_date: e.airdate || null })),
     };
   }
@@ -66,6 +83,6 @@ export async function fetchDetails(source: string, id: number): Promise<Details>
   return {
     kind: "movie", name: m.title, poster: m.poster_path ? IMG + m.poster_path : null, showStatus: m.status,
     genres: (m.genres ?? []).map((g: any) => g.name), summary: m.overview ?? "", network: "",
-    premiered: m.release_date || null, runtime: m.runtime || null, providers: providerNames(m["watch/providers"]), episodes: [],
+    premiered: m.release_date || null, runtime: m.runtime || null, providers: providerNames(m["watch/providers"]), logo: logoUrl(flatrate(m["watch/providers"])[0]?.logo_path), episodes: [],
   };
 }

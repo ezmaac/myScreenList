@@ -21,14 +21,16 @@ export async function refreshStale(all = false) {
 }
 
 // ---- Upcoming: episodes and movies releasing from today for N days ----
-export type Upcoming = { date: string; titleId: number; name: string; what: string };
+export type Upcoming = { date: string; titleId: number; name: string; what: string; poster: string | null; logo: string | null; network: string | null };
 export const upcoming = (days: number) => {
   const [from, to] = [today(), addDays(today(), days - 1)];
   return db().prepare(`
-    SELECT e.air_date AS date, t.id AS titleId, t.name, 'S' || e.season || 'E' || COALESCE(e.number, '?') || COALESCE(' · ' || e.name, '') AS what
+    SELECT e.air_date AS date, t.id AS titleId, t.name, 'S' || e.season || 'E' || COALESCE(e.number, '?') || COALESCE(' · ' || e.name, '') AS what,
+        t.poster_url AS poster, t.data ->> '$.logo' AS logo, NULLIF(t.data ->> '$.network', '') AS network
       FROM episodes e JOIN titles t ON t.id = e.title_id WHERE e.air_date BETWEEN ?1 AND ?2
     UNION ALL
-    SELECT next_air_date, id, name, 'Movie release' FROM titles WHERE kind = 'movie' AND next_air_date BETWEEN ?1 AND ?2
+    SELECT next_air_date, id, name, 'Movie release', poster_url, data ->> '$.logo', COALESCE(data ->> '$.providers[0]', 'In theaters')
+      FROM titles WHERE kind = 'movie' AND next_air_date BETWEEN ?1 AND ?2
     ORDER BY date, name`).all(from, to) as Upcoming[];
 };
 
@@ -60,10 +62,13 @@ export async function sendWeeklyEmail(): Promise<string | null> {
   return null;
 }
 
+// Day (0 = Sunday … 6) and hour (0–23, server TZ) for the weekly email; default Monday 8am.
+export const emailSchedule = (): [number, number] => [Number(getSetting("email_day") || 1), Number(getSetting("email_hour") || 8)];
+
 // ---- Scheduler: started once per server from instrumentation.ts; checks every hour ----
 async function tick() {
   await refreshStale().catch((e) => console.error("refresh", e));
-  if (weeklyEmailDue(new Date(), getSetting("last_email"))) {
+  if (weeklyEmailDue(new Date(), getSetting("last_email"), ...emailSchedule())) {
     const err = await sendWeeklyEmail().catch((e) => String(e));
     if (err) console.error("weekly email:", err);
   }

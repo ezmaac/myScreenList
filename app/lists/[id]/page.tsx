@@ -3,8 +3,8 @@ import { requireOwner } from "@/lib/auth";
 import { getList, listTitles, titlesNotInList } from "@/lib/lists";
 import { progressMap } from "@/lib/watches";
 import { STATUS_LABEL, type Status } from "@/lib/status";
-import { renameListAction, deleteListAction, toggleInListAction } from "../../actions";
-import { Grid, Poster } from "../../tile";
+import { renameListAction, deleteListAction, toggleInListAction, sortListAction } from "../../actions";
+import { Grid, Poster, SortToggle } from "../../tile";
 import { SortableList } from "./sortable";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,10 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
 
       {items.length ? (
         <>
-          <p className="text-xs text-neutral-500">Drag ☰ to reorder. Top = watch first.</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-neutral-500">Drag ☰ to reorder. Top = watch first.</p>
+            <SortToggle action={sortListAction} hidden={{ listId: list.id }} label="Sort once:" />
+          </div>
           {/* key remounts the list whenever the server's order or membership changes */}
           <SortableList key={items.map((i) => i.id).join()} listId={list.id} initial={items} />
         </>

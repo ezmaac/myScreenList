@@ -26,7 +26,8 @@ export async function saveTitle(source: string, sourceId: number): Promise<numbe
   return row.id;
 }
 
-export const allTitles = () => db().prepare("SELECT * FROM titles ORDER BY next_air_date IS NULL, next_air_date, name").all() as TitleRow[];
+export const allTitles = (by: "date" | "title" = "date") =>
+  db().prepare(`SELECT * FROM titles ORDER BY ${by === "title" ? "" : "next_air_date IS NULL, next_air_date, "}name COLLATE NOCASE`).all() as TitleRow[];
 export const getTitle = (id: number) => db().prepare("SELECT * FROM titles WHERE id = ?").get(id) as TitleRow | undefined;
 export const getEpisodes = (id: number) => db().prepare("SELECT * FROM episodes WHERE title_id = ? ORDER BY season, number").all(id) as EpisodeRow[];
 export const removeTitle = (id: number) => db().prepare("DELETE FROM titles WHERE id = ?").run(id);
