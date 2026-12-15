@@ -6,6 +6,8 @@ import { saveTitle, removeTitle } from "@/lib/titles";
 import * as lists from "@/lib/lists";
 import * as watches from "@/lib/watches";
 import { today } from "@/lib/status";
+import { setSetting } from "@/lib/db";
+import { sendWeeklyEmail, refreshStale } from "@/lib/jobs";
 
 export async function loginAction(_: string | null, form: FormData) {
   if (!(await logIn(String(form.get("password") ?? "")))) return "Wrong password";
@@ -79,12 +81,35 @@ export async function saveWatchAction(form: FormData) {
   revalidatePath("/", "layout");
 }
 
-// One tap: tick/untick an episode, or (no number) mark a whole season watched.
+// One tap from a season's shared form: ep = "season:number" (tick), "season:number:unmark", or "season:all".
 export async function markWatchedAction(form: FormData) {
   await requireOwner();
-  const [t, s] = [num(form, "titleId"), num(form, "season")];
-  if (!form.get("number")) watches.markSeason(t, s);
-  else if (form.get("unmark")) watches.deleteWatch(t, s, num(form, "number"));
-  else watches.saveWatch(t, s, num(form, "number"), today(), null, null);
+  const t = num(form, "titleId");
+  const [s, n, unmark] = String(form.get("ep")).split(":");
+  if (n === "all") watches.markSeason(t, Number(s));
+  else if (unmark) watches.deleteWatch(t, Number(s), Number(n));
+  else watches.saveWatch(t, Number(s), Number(n), today(), null, null);
   revalidatePath("/", "layout");
+}
+
+// ---- Settings: weekly email + refresh (results shown as ?msg= on the page) ----
+const back = (msg: string) => redirect(`/settings?msg=${encodeURIComponent(msg)}`);
+
+export async function saveEmailAction(form: FormData) {
+  await requireOwner();
+  setSetting("email", String(form.get("email") ?? "").trim());
+  back("Email saved.");
+}
+
+export async function testEmailAction() {
+  await requireOwner();
+  const err = await sendWeeklyEmail().catch((e) => String(e));
+  back(err ?? "Sent! Check your inbox (and spam).");
+}
+
+export async function refreshNowAction() {
+  await requireOwner();
+  const { ok, failed } = await refreshStale(true);
+  revalidatePath("/", "layout");
+  back(`Refreshed ${ok} title(s)${failed ? `, ${failed} failed (will retry next hour)` : ""}.`);
 }

@@ -35,4 +35,10 @@ export function progressLabel(kind: "tv" | "movie", watched: number, next: strin
   return `▶ S${s}E${e}`;
 }
 
-export const today = () => new Date().toISOString().slice(0, 10);
+// Dates use the server's local time zone (set TZ on Railway, e.g. America/New_York).
+export const ymd = (d: Date) => d.toLocaleDateString("en-CA"); // YYYY-MM-DD
+export const today = () => ymd(new Date());
+export const addDays = (day: string, n: number) => { const d = new Date(day + "T12:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
+
+// Weekly email: Mondays from 8am local, once per day.
+export const weeklyEmailDue = (now: Date, lastSent: string) => now.getDay() === 1 && now.getHours() >= 8 && lastSent !== ymd(now);
