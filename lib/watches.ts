@@ -24,11 +24,15 @@ export const markSeason = (titleId: number, season: number) =>
 // "▶ S2E4" / "✓ Caught up" / "✓ Watched" for every title that has been started.
 export function progressMap() {
   const rows = db().prepare(`
-    SELECT t.id, t.kind,
+    SELECT t.id, t.kind, t.status,
       (SELECT COUNT(*) FROM watches w WHERE w.title_id = t.id AND (t.kind = 'movie' OR w.season > 0)) AS watched,
       (SELECT e.season || ':' || e.number FROM episodes e WHERE e.title_id = t.id AND e.number IS NOT NULL AND e.air_date <= ?1
         AND NOT EXISTS (SELECT 1 FROM watches w WHERE w.title_id = t.id AND w.season = e.season AND w.number = e.number)
         ORDER BY e.season, e.number LIMIT 1) AS next
-    FROM titles t`).all(today()) as { id: number; kind: "tv" | "movie"; watched: number; next: string | null }[];
-  return new Map(rows.map((r) => [r.id, progressLabel(r.kind, r.watched, r.next)]));
+    FROM titles t`).all(today()) as { id: number; kind: "tv" | "movie"; status: string; watched: number; next: string | null }[];
+  // unwatched = something already out that you haven't watched (an aired episode, or a released movie).
+  return new Map(rows.map((r) => [r.id, {
+    label: progressLabel(r.kind, r.watched, r.next), started: r.watched > 0,
+    unwatched: r.kind === "movie" ? r.status === "Released" && !r.watched : r.next != null,
+  }]));
 }

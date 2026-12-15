@@ -41,7 +41,7 @@ Do not create user guides, walkthroughs or architecture docs unless asked; put s
 
 ## Layout
 - `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/upcoming`, `/settings`, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI), `collapse.tsx` (remembered fold-open sections)
-- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `jobs.ts` (daily refresh, weekly email, hourly scheduler started by root `instrumentation.ts`), `auth.ts`
+- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `jobs.ts` (daily refresh, weekly email, hourly scheduler started by root `instrumentation.ts`), `auth.ts` (owner login + `viewer()` for friend share links, routed by root `middleware.ts`)
 - `docs/REQUIREMENTS.md` — spec
 
 ## Conventions

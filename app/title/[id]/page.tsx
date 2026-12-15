@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireOwner } from "@/lib/auth";
+import { viewer } from "@/lib/auth";
 import { getTitle, getEpisodes, type Details } from "@/lib/titles";
 import { STATUS_LABEL, today, type Status } from "@/lib/status";
 import { removeAction, toggleInListAction, saveWatchAction, markWatchedAction } from "../../actions";
@@ -12,7 +12,7 @@ import { Poster } from "../../tile";
 export const dynamic = "force-dynamic";
 
 export default async function Title({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ep?: string; s?: string }> }) {
-  await requireOwner();
+  const { owner, base } = await viewer();
   const t = getTitle(Number((await params).id));
   if (!t) notFound();
   const d = JSON.parse(t.data) as Omit<Details, "episodes">;
@@ -43,7 +43,7 @@ export default async function Title({ params, searchParams }: { params: Promise<
           {d.providers.length > 0 && <p className="text-sm">Watch on: {d.providers.join(", ")}</p>}
         </div>
       </div>
-      {lists.length > 0 && (
+      {owner && lists.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {lists.map((l) => {
             const on = inLists.has(l.id);
@@ -61,12 +61,19 @@ export default async function Title({ params, searchParams }: { params: Promise<
         </div>
       )}
       {d.summary && <p className="text-neutral-300">{d.summary}</p>}
-      <details open={t.kind === "movie" || !!whole} className="rounded-lg bg-neutral-900">
-        <summary className="cursor-pointer px-4 py-3 font-semibold">
-          {t.kind === "movie" ? (whole ? `✓ Watched ${whole.watched_on}` : "Watched it?") : "Your rating of the show"} <Stars w={whole} />
-        </summary>
-        <div className="px-4 pb-4"><WatchForm titleId={t.id} season={0} number={0} w={whole} withDate={t.kind === "movie"} /></div>
-      </details>
+      {owner ? (
+        <details open={t.kind === "movie" || !!whole} className="rounded-lg bg-neutral-900">
+          <summary className="cursor-pointer px-4 py-3 font-semibold">
+            {t.kind === "movie" ? (whole ? `✓ Watched ${whole.watched_on}` : "Watched it?") : "Your rating of the show"} <Stars w={whole} />
+          </summary>
+          <div className="px-4 pb-4"><WatchForm titleId={t.id} season={0} number={0} w={whole} withDate={t.kind === "movie"} /></div>
+        </details>
+      ) : whole && (
+        <div className="rounded-lg bg-neutral-900 px-4 py-3">
+          <p className="font-semibold">{t.kind === "movie" ? `✓ Watched ${whole.watched_on}` : "Rating"} <Stars w={whole} /></p>
+          {whole.review && <p className="mt-1 text-neutral-300">“{whole.review}”</p>}
+        </div>
+      )}
       {/* Big shows have thousands of episodes, so each season shares ONE form (buttons point at it via form=)
           and only the tapped episode (?ep=season-number) renders its rating editor. */}
       {seasons.map((s) => {
@@ -76,13 +83,13 @@ export default async function Title({ params, searchParams }: { params: Promise<
         const fid = `season-${s}`;
         const head = <>Season {s} · {list.length} episodes {seen > 0 && <span className="text-sm font-normal text-neutral-400">· {seen}/{aired.length} watched</span>}</>;
         if (!isOpen(s))
-          return <Link key={s} scroll={false} replace href={`/title/${t.id}?s=${s}`} className="block rounded-lg bg-neutral-900 px-4 py-3 font-semibold">▸ {head}</Link>;
+          return <Link key={s} scroll={false} replace href={`${base}/title/${t.id}?s=${s}`} className="block rounded-lg bg-neutral-900 px-4 py-3 font-semibold">▸ {head}</Link>;
         return (
           <details key={s} open className="rounded-lg bg-neutral-900">
             <summary className="cursor-pointer px-4 py-3 font-semibold">{head}</summary>
             <form id={fid} action={markWatchedAction} className="px-4">
               <input type="hidden" name="titleId" value={t.id} />
-              {seen < aired.length && <button name="ep" value={`${s}:all`} className="text-sm text-green-400">✓ Mark season {s} watched</button>}
+              {owner && seen < aired.length && <button name="ep" value={`${s}:all`} className="text-sm text-green-400">✓ Mark season {s} watched</button>}
             </form>
             <ul className="divide-y divide-neutral-800 px-4 pb-2">
               {list.map((e) => {
@@ -94,14 +101,17 @@ export default async function Title({ params, searchParams }: { params: Promise<
                 const row = "flex min-w-0 flex-1 justify-between gap-3 py-1.5";
                 return (
                   <li key={e.id} id={canWatch ? `ep-${s}-${e.number}` : undefined} className="flex flex-wrap items-start gap-x-3 py-1 text-sm">
-                    {canWatch
+                    {canWatch && !owner
+                      ? <span aria-label={ew ? "Watched" : "Not watched"} className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${ew ? "bg-green-500 text-black" : ""}`}>{ew ? "✓" : ""}</span>
+                      : canWatch
                       ? <button form={fid} name="ep" value={`${s}:${e.number}${ew ? ":unmark" : ""}`} aria-label={`${ew ? "Unmark" : "Mark"} episode ${e.number} watched`}
                           className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${ew ? "border-green-500 bg-green-500 text-black" : "border-neutral-600"}`}>{ew ? "✓" : ""}</button>
                       : <span className="w-7 shrink-0" />}
-                    {canWatch
+                    {canWatch && owner
                       ? <Link scroll={false} replace href={`/title/${t.id}?s=${s}${editing ? "" : `&ep=${s}-${e.number}`}`} className={row}>{label}</Link>
                       : <div className={row}>{label}</div>}
-                    {editing && <div className="w-full pl-10"><WatchForm titleId={t.id} season={s} number={e.number!} w={ew} withDate /></div>}
+                    {!owner && ew?.review && <p className="w-full pb-1 pl-10 text-neutral-400">“{ew.review}”</p>}
+                    {owner && editing && <div className="w-full pl-10"><WatchForm titleId={t.id} season={s} number={e.number!} w={ew} withDate /></div>}
                   </li>
                 );
               })}
@@ -109,10 +119,12 @@ export default async function Title({ params, searchParams }: { params: Promise<
           </details>
         );
       })}
-      <form action={removeAction}>
-        <input type="hidden" name="id" value={t.id} />
-        <button className="rounded-lg border border-red-900 px-4 py-2 text-sm text-red-400">Remove from My Shows</button>
-      </form>
+      {owner && (
+        <form action={removeAction}>
+          <input type="hidden" name="id" value={t.id} />
+          <button className="rounded-lg border border-red-900 px-4 py-2 text-sm text-red-400">Remove from My Shows</button>
+        </form>
+      )}
     </div>
   );
 }

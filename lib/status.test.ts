@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tvStatus, movieStatus, nextAirDate, progressLabel, weeklyEmailDue, addDays } from "./status.ts";
+import { tvStatus, movieStatus, nextAirDate, progressLabel, weeklyEmailDue, addDays, suggestOrder } from "./status.ts";
 
 const T = "2026-06-01";
 test("tv status", () => {
@@ -31,4 +31,13 @@ test("weekly email timing + dates", () => {
   assert.equal(weeklyEmailDue(tue9, "", 2, 9), true);
   assert.equal(weeklyEmailDue(tue9, "", 2, 10), false);
   assert.equal(addDays("2026-12-28", 7), "2027-01-04");
+});
+test("suggested order", () => {
+  const it = (id: number, status: string, genre: string, started: boolean, unwatched: boolean) => ({ id, status, genres: [genre], started, unwatched });
+  const items = [it(1, "Upcoming", "Drama", false, false), it(2, "Airing", "Drama", false, true), it(3, "Ended", "Comedy", false, true),
+    it(4, "Ended", "Comedy", true, true), it(5, "TBD", "Comedy", false, true), it(6, "Ended", "Thriller", false, true)];
+  const all = { finishFirst: true, fullSeasons: true, alternate: true };
+  assert.deepEqual(suggestOrder(items, { ...all, alternate: false }), [4, 3, 5, 6, 2, 1]);
+  assert.deepEqual(suggestOrder(items, all), [4, 6, 3, 5, 2, 1]); // after Comedy (4): Thriller, Comedy, then Comedy (only one left)
+  assert.deepEqual(suggestOrder(items, { finishFirst: false, fullSeasons: false, alternate: false }), [2, 3, 4, 5, 6, 1]);
 });
