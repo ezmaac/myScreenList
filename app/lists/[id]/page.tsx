@@ -17,6 +17,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   const progress = progressMap();
   const items = listTitles(list.id).map((t) => ({
     id: t.id, name: t.name, poster: t.poster_url,
+    caughtUp: !!progress.get(t.id)?.started && !progress.get(t.id)?.unwatched, canMarkAll: t.kind === "tv" && !!progress.get(t.id)?.unwatched,
     sub: [progress.get(t.id)?.label, t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status]].filter(Boolean).join(" · "),
   }));
 
@@ -63,11 +64,11 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
       {items.length ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-neutral-500">Drag ☰ to reorder. Top = watch first.</p>
-            <SortToggle action={sortListAction} hidden={{ listId: list.id }} label="Sort once:" />
+            <SortToggle action={sortListAction} hidden={{ listId: list.id }} label="Sort once:" extra={[["oldest", "Oldest"]]} />
           </div>
-          {/* key remounts the list whenever the server's order or membership changes */}
-          <SortableList key={items.map((i) => i.id).join()} listId={list.id} initial={items} />
+          <p className="text-xs text-neutral-500">Drag ☰ to reorder. Top = watch first. ✓✓ marks every aired episode watched.</p>
+          {/* key remounts the list whenever the server's order, membership or progress changes */}
+          <SortableList key={items.map((i) => i.id + i.sub).join()} listId={list.id} initial={items} />
           <details className="rounded-lg bg-neutral-900">
             <summary className="cursor-pointer px-4 py-3 font-semibold">✨ Suggest order</summary>
             <form action={suggestOrderAction} className="space-y-2 px-4 pb-4 text-sm">

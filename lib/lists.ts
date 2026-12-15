@@ -44,9 +44,14 @@ export function reorderList(listId: number, titleIds: number[]) {
   catch (e) { d.exec("ROLLBACK"); throw e; }
 }
 
-// Next date first (titles with no date last), or A–Z by name.
-export function sortList(listId: number, by: "date" | "title") {
-  const order = by === "title" ? "t.name COLLATE NOCASE" : "t.next_air_date IS NULL, t.next_air_date, t.name COLLATE NOCASE";
+// Next date first, oldest release (premiere) first, or A–Z by name. Titles with no date go last.
+const ORDER = {
+  date: "t.next_air_date IS NULL, t.next_air_date",
+  oldest: "json_extract(t.data, '$.premiered') IS NULL, json_extract(t.data, '$.premiered')",
+  title: "0",
+};
+export function sortList(listId: number, by: keyof typeof ORDER) {
+  const order = `${ORDER[by]}, t.name COLLATE NOCASE`;
   const ids = (db().prepare(`SELECT t.id FROM list_items i JOIN titles t ON t.id = i.title_id WHERE i.list_id = ? ORDER BY ${order}`)
     .all(listId) as { id: number }[]).map((r) => r.id);
   reorderList(listId, ids);

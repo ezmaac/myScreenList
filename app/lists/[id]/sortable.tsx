@@ -1,17 +1,23 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { reorderListAction, toggleInListAction } from "../../actions";
+import { reorderListAction, toggleInListAction, markWatchedAction } from "../../actions";
 
-type Item = { id: number; name: string; poster: string | null; sub: string };
+type Item = { id: number; name: string; poster: string | null; sub: string; caughtUp: boolean; canMarkAll: boolean };
 
 export function SortableList({ listId, initial }: { listId: number; initial: Item[] }) {
   const [items, setItems] = useState(initial);
   const [, start] = useTransition();
+  // "Hide caught up" is remembered on this device; hidden rows keep their place in the saved order.
+  const [hide, setHide] = useState(false);
+  useEffect(() => setHide(!!localStorage.getItem("hideCaughtUp")), []);
+  const toggleHide = () => { localStorage[hide ? "removeItem" : "setItem"]("hideCaughtUp", "1"); setHide(!hide); };
+  const shown = hide ? items.filter((i) => !i.caughtUp) : items;
+  const hiddenCount = items.length - shown.length;
   // Dragging starts only from the ☰ handle, so normal swipes still scroll the page on phones.
   const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
@@ -23,13 +29,19 @@ export function SortableList({ listId, initial }: { listId: number; initial: Ite
   }
 
   return (
+    <>
+    <label className="flex items-center gap-2 text-sm text-neutral-300">
+      <input type="checkbox" checked={hide} onChange={toggleHide} className="h-4 w-4" />
+      Hide caught up{hide && hiddenCount ? ` (${hiddenCount} hidden)` : ""}
+    </label>
     <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
-      <SortableContext items={items} strategy={verticalListSortingStrategy}>
+      <SortableContext items={shown} strategy={verticalListSortingStrategy}>
         <ol className="space-y-2">
-          {items.map((item, i) => <Row key={item.id} item={item} n={i + 1} listId={listId} />)}
+          {shown.map((item) => <Row key={item.id} item={item} n={items.indexOf(item) + 1} listId={listId} />)}
         </ol>
       </SortableContext>
     </DndContext>
+    </>
   );
 }
 
@@ -49,6 +61,12 @@ function Row({ item, n, listId }: { item: Item; n: number; listId: number }) {
           <p className="truncate text-xs text-neutral-400">{item.sub}</p>
         </div>
       </Link>
+      {item.canMarkAll && (
+        <form action={markWatchedAction} onSubmit={(e) => { if (!confirm(`Mark every aired episode of ${item.name} watched?`)) e.preventDefault(); }}>
+          <input type="hidden" name="titleId" value={item.id} />
+          <button name="ep" value="every" aria-label={`Mark all of ${item.name} watched`} className="px-1 py-3 text-green-400">✓✓</button>
+        </form>
+      )}
       <form action={toggleInListAction}>
         <input type="hidden" name="listId" value={listId} />
         <input type="hidden" name="titleId" value={item.id} />
