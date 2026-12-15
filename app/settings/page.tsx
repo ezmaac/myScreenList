@@ -1,7 +1,8 @@
 import { requireOwner } from "@/lib/auth";
 import { db, getSetting } from "@/lib/db";
 import { emailSchedule } from "@/lib/jobs";
-import { saveEmailAction, testEmailAction, refreshNowAction } from "../actions";
+import { headers } from "next/headers";
+import { saveEmailAction, testEmailAction, refreshNowAction, shareAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
   const sel = "rounded-lg bg-neutral-800 px-3 py-2";
+  const h = await headers(), token = getSetting("share_token");
+  const shareUrl = token && `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}/s/${token}`;
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Settings</h1>
@@ -34,6 +37,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
         </form>
         <form action={testEmailAction}><button className={btn}>Send it now</button></form>
+      </section>
+
+      <section className="space-y-3 rounded-lg bg-neutral-900 p-4">
+        <h2 className="font-semibold">Share with friends</h2>
+        <p className="text-sm text-neutral-400">Anyone with the link can see My Shows, Upcoming, your lists, and your ratings and reviews. They can't change anything.</p>
+        {shareUrl && <input readOnly value={shareUrl} aria-label="Share link" className="w-full rounded-lg bg-neutral-800 px-3 py-2 text-sm" />}
+        <form action={shareAction} className="flex flex-wrap gap-2">
+          <button name="do" value="new" className={btn}>{shareUrl ? "Make a new link (old one stops working)" : "Create share link"}</button>
+          {shareUrl && <button name="do" value="off" className={`${btn} text-red-400`}>Turn off sharing</button>}
+        </form>
       </section>
 
       <section className="space-y-3 rounded-lg bg-neutral-900 p-4">

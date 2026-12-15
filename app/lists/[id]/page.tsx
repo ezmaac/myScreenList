@@ -1,24 +1,55 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireOwner } from "@/lib/auth";
-import { getList, listTitles, titlesNotInList } from "@/lib/lists";
+import { viewer } from "@/lib/auth";
+import { getList, listTitles, titlesNotInList, getPrefs } from "@/lib/lists";
 import { progressMap } from "@/lib/watches";
 import { STATUS_LABEL, type Status } from "@/lib/status";
-import { renameListAction, deleteListAction, toggleInListAction, sortListAction } from "../../actions";
+import { renameListAction, deleteListAction, toggleInListAction, sortListAction, suggestOrderAction } from "../../actions";
 import { Grid, Poster, SortToggle } from "../../tile";
 import { SortableList } from "./sortable";
 
 export const dynamic = "force-dynamic";
 
 export default async function ListPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireOwner();
+  const { owner, base } = await viewer();
   const list = getList(Number((await params).id));
   if (!list) notFound();
   const progress = progressMap();
   const items = listTitles(list.id).map((t) => ({
     id: t.id, name: t.name, poster: t.poster_url,
-    sub: [progress.get(t.id), t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status]].filter(Boolean).join(" · "),
+    sub: [progress.get(t.id)?.label, t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status]].filter(Boolean).join(" · "),
   }));
+
+  // Friends on a share link: the same list, numbered, without editing.
+  if (!owner)
+    return (
+      <div className="space-y-5">
+        <h1 className="text-2xl font-bold">{list.name}</h1>
+        {!items.length && <p className="text-neutral-400">This list is empty.</p>}
+        <ol className="space-y-2">
+          {items.map((item, i) => (
+            <li key={item.id}>
+              <Link href={`${base}/title/${item.id}`} className="flex items-center gap-3 rounded-lg bg-neutral-900 p-2">
+                <span className="w-5 text-center text-sm text-neutral-500">{i + 1}</span>
+                <div className="w-11 shrink-0"><Poster src={item.poster} name="" /></div>
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{item.name}</p>
+                  <p className="truncate text-xs text-neutral-400">{item.sub}</p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+
   const others = titlesNotInList(list.id);
+  const prefs = getPrefs(list.id);
+  const PREFS: [keyof typeof prefs, string][] = [
+    ["finishFirst", "Finish shows I've started before new ones"],
+    ["fullSeasons", "Prefer fully-released seasons (still-airing ones go later)"],
+    ["alternate", "Alternate genres (no two of the same in a row)"],
+  ];
 
   return (
     <div className="space-y-5">
@@ -37,6 +68,17 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
           </div>
           {/* key remounts the list whenever the server's order or membership changes */}
           <SortableList key={items.map((i) => i.id).join()} listId={list.id} initial={items} />
+          <details className="rounded-lg bg-neutral-900">
+            <summary className="cursor-pointer px-4 py-3 font-semibold">✨ Suggest order</summary>
+            <form action={suggestOrderAction} className="space-y-2 px-4 pb-4 text-sm">
+              <input type="hidden" name="listId" value={list.id} />
+              {PREFS.map(([k, l]) => (
+                <label key={k} className="flex items-center gap-2"><input type="checkbox" name={k} defaultChecked={prefs[k]} className="h-4 w-4" />{l}</label>
+              ))}
+              <p className="text-xs text-neutral-500">Shows with nothing out yet go last. You can still drag afterwards.</p>
+              <button className="rounded-lg bg-white px-4 py-2 font-semibold text-black">Suggest order</button>
+            </form>
+          </details>
         </>
       ) : (
         <p className="text-neutral-400">This list is empty. Tap “+ Add from My Shows” below.</p>

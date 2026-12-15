@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { logIn, requireOwner } from "@/lib/auth";
 import { saveTitle, removeTitle } from "@/lib/titles";
@@ -129,4 +130,18 @@ export async function sortListAction(form: FormData) {
   await requireOwner();
   lists.sortList(num(form, "listId"), form.get("by") === "title" ? "title" : "date");
   revalidatePath("/lists", "layout");
+}
+
+export async function suggestOrderAction(form: FormData) {
+  await requireOwner();
+  lists.suggestList(num(form, "listId"), { finishFirst: !!form.get("finishFirst"), fullSeasons: !!form.get("fullSeasons"), alternate: !!form.get("alternate") });
+  revalidatePath("/lists", "layout");
+}
+
+// ---- Share link: "new" makes a fresh token (old links stop working), "off" removes it ----
+export async function shareAction(form: FormData) {
+  await requireOwner();
+  const on = form.get("do") === "new";
+  setSetting("share_token", on ? crypto.randomBytes(16).toString("base64url") : "");
+  back(on ? "New share link created. Old links no longer work." : "Sharing turned off.");
 }

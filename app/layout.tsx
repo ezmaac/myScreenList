@@ -1,13 +1,17 @@
 import "./globals.css";
 import Link from "next/link";
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 
 export const metadata: Metadata = { title: "My Screen List" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0a0a" };
 
-const tabs = [["/", "My Shows"], ["/upcoming", "Upcoming"], ["/lists", "Lists"], ["/search", "Search"], ["/settings", "Settings"]];
+const ownerTabs = [["/", "My Shows"], ["/upcoming", "Upcoming"], ["/lists", "Lists"], ["/search", "Search"], ["/settings", "Settings"]];
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Friends on a share link get read-only tabs under /s/<token> (the token itself is checked by each page).
+  const token = (await headers()).get("x-share-token");
+  const tabs = token ? ownerTabs.slice(0, 3).map(([h, l]) => [`/s/${token}${h === "/" ? "" : h}`, l]) : ownerTabs;
   return (
     <html lang="en">
       <body className="bg-neutral-950 text-neutral-100 antialiased">

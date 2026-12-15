@@ -1,4 +1,6 @@
-import { db, type TitleRow } from "./db";
+import { db, getSetting, setSetting, type TitleRow } from "./db";
+import { DEFAULT_PREFS, suggestOrder, type Prefs } from "./status";
+import { progressMap } from "./watches";
 
 export type ListRow = { id: number; name: string; count: number; posters: string | null };
 
@@ -22,7 +24,10 @@ export const listIdsForTitle = (titleId: number) =>
 
 export const createList = (name: string) => (db().prepare("INSERT INTO lists (name) VALUES (?) RETURNING id").get(name) as { id: number }).id;
 export const renameList = (id: number, name: string) => db().prepare("UPDATE lists SET name = ? WHERE id = ?").run(name, id);
-export const deleteList = (id: number) => db().prepare("DELETE FROM lists WHERE id = ?").run(id);
+export function deleteList(id: number) {
+  db().prepare("DELETE FROM lists WHERE id = ?").run(id);
+  db().prepare("DELETE FROM settings WHERE key = ?").run(`prefs:list:${id}`);
+}
 
 // New items go to the bottom of the list.
 export const addToList = (listId: number, titleId: number) =>
@@ -45,4 +50,14 @@ export function sortList(listId: number, by: "date" | "title") {
   const ids = (db().prepare(`SELECT t.id FROM list_items i JOIN titles t ON t.id = i.title_id WHERE i.list_id = ? ORDER BY ${order}`)
     .all(listId) as { id: number }[]).map((r) => r.id);
   reorderList(listId, ids);
+}
+
+// Suggested-order preferences, one set per list (stored in settings as prefs:list:<id>).
+export const getPrefs = (id: number): Prefs => ({ ...DEFAULT_PREFS, ...JSON.parse(getSetting(`prefs:list:${id}`) || "{}") });
+export function suggestList(listId: number, prefs: Prefs) {
+  setSetting(`prefs:list:${listId}`, JSON.stringify(prefs));
+  const progress = progressMap();
+  reorderList(listId, suggestOrder(listTitles(listId).map((t) => ({
+    id: t.id, status: t.status, genres: JSON.parse(t.genres), started: !!progress.get(t.id)?.started, unwatched: !!progress.get(t.id)?.unwatched,
+  })), prefs));
 }
