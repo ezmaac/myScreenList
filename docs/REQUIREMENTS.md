@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-15 (phase 5: share link, suggested order; My Shows watched filter; list: mark all watched, hide caught up, sort by oldest).
+> Last updated: 2026-12-15 (hide caught up keeps shows with a next date; mark all seasons watched on show page; pressed/saving feedback on buttons).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -21,14 +21,14 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
    - Status is saved when a title is added, and the daily refresh re-computes it. Each tile shows the next air date.
 4. **Watchlists** — multiple named lists (e.g. "Alone", "With wife"). A title can be in many lists, and only titles in My Shows can be added.
    - **Lists tab:** create a list by name. Each list shows its name, title count and the first 4 posters.
-   - **List page:** numbered rows (poster, name, next date or status), top = watch first. "Sort once: Next date | Oldest | A–Z" rewrites the order in one tap (Oldest = earliest premiere/release first; no date = last); dragging still works after. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. ✓✓ (shows with an aired unwatched episode) asks to confirm, then marks every aired episode of every season watched (specials excluded; keeps existing ratings). "Hide caught up" hides started titles with nothing left to watch (remembered on that device); hidden rows keep their place and numbering, and dragging the visible ones still saves the full order. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
+   - **List page:** numbered rows (poster, name, next date or status), top = watch first. "Sort once: Next date | Oldest | A–Z" rewrites the order in one tap (Oldest = earliest premiere/release first; no date = last); dragging still works after. Drag the ☰ handle to reorder; it works by touch, mouse and keyboard, and the page still scrolls normally. The new order shows instantly and is saved. ✕ removes a row. ✓✓ (shows with an aired unwatched episode) asks to confirm, then marks every aired episode of every season watched (specials excluded; keeps existing ratings). "Hide caught up & waiting for news" hides started titles with nothing left to watch AND no next date (a show with a next release date stays visible; remembered on that device); hidden rows keep their place and numbering, and dragging the visible ones still saves the full order. "+ Add from My Shows" adds to the bottom. Tap the name to rename. "Delete this list" asks to confirm and keeps the shows in My Shows.
    - **Details page:** one chip per list ("+ Name" / "✓ Name") to add or remove the title.
    - Removing a title from My Shows removes it from every list.
 5. **Suggested order** — rule-based, no AI (`suggestOrder` in `lib/status.ts`). On a list page, "✨ Suggest order" has three checkboxes (saved per list, all on by default) and a button that rewrites the order; dragging still works after.
    - Tiers, top to bottom: started but unfinished (if "finish shows I've started") → ready to watch → season still airing (if "prefer fully-released seasons") → nothing to watch (caught up, or nothing out yet). Ties keep the current order.
    - "Alternate genres": within a tier, the next pick avoids the previous title's main (first) genre when possible.
 6. **Watched tracking** — on the details page:
-   - **Episodes:** tap the circle to tick/untick an aired episode (dated today). "✓ Mark season N watched" ticks every aired episode in it (keeps existing ratings). Tap an episode's name to open its editor (one at a time) to set the date, a 1–5 rating (– = none) and a short review (max 1000 chars). Unaired, TBA and unnumbered episodes can't be ticked. Season header shows "x/y watched".
+   - **Episodes:** tap the circle to tick/untick an aired episode (dated today). "✓ Mark season N watched" ticks every aired episode in it (keeps existing ratings). "✓✓ Mark all seasons watched" (shown while anything aired is unwatched) opens a confirm button, then ticks every aired episode of every season (specials excluded). Tap an episode's name to open its editor (one at a time) to set the date, a 1–5 rating (– = none) and a short review (max 1000 chars). Unaired, TBA and unnumbered episodes can't be ticked. Season header shows "x/y watched".
    - **Show / movie:** one rating + review for the whole title. For movies this box is the watch itself ("✓ Mark watched" with a date).
    - "Clear" or unticking removes the watch **and** its rating/review.
    - **Seasons:** only open seasons send their episodes (big shows like Jeopardy! have ~10,000). Open by default: seasons with upcoming/TBA episodes and the season you're up to; tap a closed season to open it.
@@ -42,6 +42,7 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 - Dark theme. Bottom tab bar: My Shows · Upcoming · Lists · Search · Settings.
 - Search: one box searches TVMaze (TV) and TMDB (top 10 movies) together. Each result has "+ Add", or "✓ In My Shows" if already added. Adding opens the details page.
 - Details: poster, status badge, next date, network/release, runtime, genres, "Watch on" (TMDB, US region by default), summary, collapsible seasons (seasons with upcoming episodes are open), and "Remove from My Shows".
+- **Button feedback:** every button and fold-open header visibly presses in when tapped. Buttons that save (Settings, sort buttons, Suggest order, Mark all seasons) dim while saving and the tapped one gets a ring and "…".
 
 ## 5. Tech stack
 | Piece | Choice |

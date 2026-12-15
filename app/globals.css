@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Every button and fold-open header visibly "presses in" when tapped. */
+@layer base {
+  button, summary { @apply transition active:scale-95 active:opacity-70; }
+}

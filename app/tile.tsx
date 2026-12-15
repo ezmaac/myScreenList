@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Submit } from "./submit";
 
 export function Grid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">{children}</div>;
@@ -38,7 +39,7 @@ export function SortToggle({ action, by, hidden = {}, label = "Sort:", extra = [
       {label}
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {[["date", "Next date"], ...extra, ["title", "A–Z"]].map(([v, l]) => (
-        <button key={v} name="by" value={v} className={`rounded-full px-3 py-1 ${by === v ? "bg-white text-black" : "border border-neutral-700 text-neutral-300"}`}>{l}</button>
+        <Submit key={v} name="by" value={v} className={`rounded-full px-3 py-1 ${by === v ? "bg-white text-black" : "border border-neutral-700 text-neutral-300"}`}>{l}</Submit>
       ))}
     </form>
   );

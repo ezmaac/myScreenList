@@ -12,7 +12,7 @@ type Item = { id: number; name: string; poster: string | null; sub: string; caug
 export function SortableList({ listId, initial }: { listId: number; initial: Item[] }) {
   const [items, setItems] = useState(initial);
   const [, start] = useTransition();
-  // "Hide caught up" is remembered on this device; hidden rows keep their place in the saved order.
+  // "Hide caught up" (caught up with nothing scheduled) is remembered on this device; hidden rows keep their place in the saved order.
   const [hide, setHide] = useState(false);
   useEffect(() => setHide(!!localStorage.getItem("hideCaughtUp")), []);
   const toggleHide = () => { localStorage[hide ? "removeItem" : "setItem"]("hideCaughtUp", "1"); setHide(!hide); };
@@ -32,7 +32,7 @@ export function SortableList({ listId, initial }: { listId: number; initial: Ite
     <>
     <label className="flex items-center gap-2 text-sm text-neutral-300">
       <input type="checkbox" checked={hide} onChange={toggleHide} className="h-4 w-4" />
-      Hide caught up{hide && hiddenCount ? ` (${hiddenCount} hidden)` : ""}
+      Hide caught up & waiting for news{hide && hiddenCount ? ` (${hiddenCount} hidden)` : ""}
     </label>
     <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
       <SortableContext items={shown} strategy={verticalListSortingStrategy}>

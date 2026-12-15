@@ -7,6 +7,7 @@ import { STATUS_LABEL, type Status } from "@/lib/status";
 import { renameListAction, deleteListAction, toggleInListAction, sortListAction, suggestOrderAction } from "../../actions";
 import { Grid, Poster, SortToggle } from "../../tile";
 import { SortableList } from "./sortable";
+import { Submit } from "../../submit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,8 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
   const progress = progressMap();
   const items = listTitles(list.id).map((t) => ({
     id: t.id, name: t.name, poster: t.poster_url,
-    caughtUp: !!progress.get(t.id)?.started && !progress.get(t.id)?.unwatched, canMarkAll: t.kind === "tv" && !!progress.get(t.id)?.unwatched,
+    // Hidden by "Hide caught up": nothing left to watch AND nothing scheduled (a next date keeps it visible).
+    caughtUp: !!progress.get(t.id)?.started && !progress.get(t.id)?.unwatched && !t.next_air_date, canMarkAll: t.kind === "tv" && !!progress.get(t.id)?.unwatched,
     sub: [progress.get(t.id)?.label, t.next_air_date ? `Next: ${t.next_air_date}` : STATUS_LABEL[t.status as Status]].filter(Boolean).join(" · "),
   }));
 
@@ -77,7 +79,7 @@ export default async function ListPage({ params }: { params: Promise<{ id: strin
                 <label key={k} className="flex items-center gap-2"><input type="checkbox" name={k} defaultChecked={prefs[k]} className="h-4 w-4" />{l}</label>
               ))}
               <p className="text-xs text-neutral-500">Shows with nothing out yet go last. You can still drag afterwards.</p>
-              <button className="rounded-lg bg-white px-4 py-2 font-semibold text-black">Suggest order</button>
+              <Submit className="rounded-lg bg-white px-4 py-2 font-semibold text-black">Suggest order</Submit>
             </form>
           </details>
         </>
