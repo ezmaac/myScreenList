@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth";
 import { getTitle, getEpisodes, type Details } from "@/lib/titles";
@@ -10,7 +11,7 @@ import { Poster } from "../../tile";
 
 export const dynamic = "force-dynamic";
 
-export default async function Title({ params }: { params: Promise<{ id: string }> }) {
+export default async function Title({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ep?: string; s?: string }> }) {
   await requireOwner();
   const t = getTitle(Number((await params).id));
   if (!t) notFound();
@@ -21,6 +22,12 @@ export default async function Title({ params }: { params: Promise<{ id: string }
   const lists = allLists();
   const inLists = listIdsForTitle(t.id);
   const w = watchesFor(t.id);
+  const sp = await searchParams;
+  const [editSeason, editNumber] = (sp.ep ?? "").split("-").map(Number);
+  // Seasons rendered open: upcoming episodes, the one you're up to, or the one you tapped. Closed ones send no episodes.
+  const nextUp = eps.find((e) => e.number != null && e.air_date && e.air_date <= now && !w.has(watchKey(e.season, e.number)));
+  const isOpen = (s: number) => s === editSeason || s === Number(sp.s) || (w.size > 0 && nextUp?.season === s)
+    || eps.some((e) => e.season === s && (!e.air_date || e.air_date >= now));
   const whole = w.get(watchKey(0, 0));
   const facts = [d.network, d.premiered && (t.kind === "movie" ? `Release ${d.premiered}` : `Premiered ${d.premiered}`), d.runtime && `${d.runtime} min`, d.genres.join(", ")].filter(Boolean);
 
@@ -60,46 +67,41 @@ export default async function Title({ params }: { params: Promise<{ id: string }
         </summary>
         <div className="px-4 pb-4"><WatchForm titleId={t.id} season={0} number={0} w={whole} withDate={t.kind === "movie"} /></div>
       </details>
+      {/* Big shows have thousands of episodes, so each season shares ONE form (buttons point at it via form=)
+          and only the tapped episode (?ep=season-number) renders its rating editor. */}
       {seasons.map((s) => {
         const list = eps.filter((e) => e.season === s);
         const aired = list.filter((e) => e.number != null && e.air_date && e.air_date <= now);
         const seen = aired.filter((e) => w.has(watchKey(s, e.number!))).length;
+        const fid = `season-${s}`;
+        const head = <>Season {s} · {list.length} episodes {seen > 0 && <span className="text-sm font-normal text-neutral-400">· {seen}/{aired.length} watched</span>}</>;
+        if (!isOpen(s))
+          return <Link key={s} scroll={false} replace href={`/title/${t.id}?s=${s}`} className="block rounded-lg bg-neutral-900 px-4 py-3 font-semibold">▸ {head}</Link>;
         return (
-          <details key={s} open={list.some((e) => !e.air_date || e.air_date >= now)} className="rounded-lg bg-neutral-900">
-            <summary className="cursor-pointer px-4 py-3 font-semibold">
-              Season {s} · {list.length} episodes {seen > 0 && <span className="text-sm font-normal text-neutral-400">· {seen}/{aired.length} watched</span>}
-            </summary>
-            {seen < aired.length && (
-              <form action={markWatchedAction} className="px-4">
-                <input type="hidden" name="titleId" value={t.id} />
-                <input type="hidden" name="season" value={s} />
-                <button className="text-sm text-green-400">✓ Mark season {s} watched</button>
-              </form>
-            )}
+          <details key={s} open className="rounded-lg bg-neutral-900">
+            <summary className="cursor-pointer px-4 py-3 font-semibold">{head}</summary>
+            <form id={fid} action={markWatchedAction} className="px-4">
+              <input type="hidden" name="titleId" value={t.id} />
+              {seen < aired.length && <button name="ep" value={`${s}:all`} className="text-sm text-green-400">✓ Mark season {s} watched</button>}
+            </form>
             <ul className="divide-y divide-neutral-800 px-4 pb-2">
               {list.map((e) => {
                 const canWatch = e.number != null && !!e.air_date && e.air_date <= now;
                 const ew = canWatch ? w.get(watchKey(s, e.number!)) : undefined;
+                const editing = canWatch && editSeason === s && editNumber === e.number;
                 const label = <><span className="min-w-0 truncate">{e.number ?? "—"}. {e.name} <Stars w={ew} /></span>
                   <span className={`shrink-0 ${e.air_date && e.air_date <= now ? "text-neutral-500" : "text-green-400"}`}>{e.air_date ?? "TBA"}</span></>;
+                const row = "flex min-w-0 flex-1 justify-between gap-3 py-1.5";
                 return (
-                  <li key={e.id} className="flex items-start gap-3 py-1 text-sm">
-                    {canWatch ? (
-                      <form action={markWatchedAction}>
-                        <input type="hidden" name="titleId" value={t.id} />
-                        <input type="hidden" name="season" value={s} />
-                        <input type="hidden" name="number" value={e.number!} />
-                        {ew && <input type="hidden" name="unmark" value="1" />}
-                        <button aria-label={`${ew ? "Unmark" : "Mark"} episode ${e.number} watched`}
+                  <li key={e.id} id={canWatch ? `ep-${s}-${e.number}` : undefined} className="flex flex-wrap items-start gap-x-3 py-1 text-sm">
+                    {canWatch
+                      ? <button form={fid} name="ep" value={`${s}:${e.number}${ew ? ":unmark" : ""}`} aria-label={`${ew ? "Unmark" : "Mark"} episode ${e.number} watched`}
                           className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border ${ew ? "border-green-500 bg-green-500 text-black" : "border-neutral-600"}`}>{ew ? "✓" : ""}</button>
-                      </form>
-                    ) : <span className="w-7 shrink-0" />}
-                    {canWatch ? (
-                      <details className="min-w-0 flex-1">
-                        <summary className="flex cursor-pointer list-none justify-between gap-3 py-1.5">{label}</summary>
-                        <WatchForm titleId={t.id} season={s} number={e.number!} w={ew} withDate />
-                      </details>
-                    ) : <div className="flex min-w-0 flex-1 justify-between gap-3 py-1.5">{label}</div>}
+                      : <span className="w-7 shrink-0" />}
+                    {canWatch
+                      ? <Link scroll={false} replace href={`/title/${t.id}?s=${s}${editing ? "" : `&ep=${s}-${e.number}`}`} className={row}>{label}</Link>
+                      : <div className={row}>{label}</div>}
+                    {editing && <div className="w-full pl-10"><WatchForm titleId={t.id} season={s} number={e.number!} w={ew} withDate /></div>}
                   </li>
                 );
               })}

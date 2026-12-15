@@ -40,6 +40,7 @@ function open() {
       watched_on TEXT NOT NULL, rating INTEGER, review TEXT,
       PRIMARY KEY (title_id, season, number)
     );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   return d;
 }
@@ -55,3 +56,7 @@ export type TitleRow = {
 };
 export type EpisodeRow = { id: number; title_id: number; season: number; number: number | null; name: string | null; air_date: string | null };
 export type WatchRow = { title_id: number; season: number; number: number; watched_on: string; rating: number | null; review: string | null };
+
+export const getSetting = (key: string) => (db().prepare("SELECT value FROM settings WHERE key = ?").get(key) as { value: string } | undefined)?.value ?? "";
+export const setSetting = (key: string, value: string) =>
+  db().prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value").run(key, value);

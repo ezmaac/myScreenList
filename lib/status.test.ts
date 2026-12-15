@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tvStatus, movieStatus, nextAirDate, progressLabel } from "./status.ts";
+import { tvStatus, movieStatus, nextAirDate, progressLabel, weeklyEmailDue, addDays } from "./status.ts";
 
 const T = "2026-06-01";
 test("tv status", () => {
@@ -21,4 +21,12 @@ test("progress label", () => {
   assert.equal(progressLabel("tv", 3, "2:4"), "▶ S2E4");
   assert.equal(progressLabel("tv", 10, null), "✓ Caught up");
   assert.equal(progressLabel("movie", 1, null), "✓ Watched");
+});
+test("weekly email timing + dates", () => {
+  const mon9 = new Date(2026, 11, 14, 9), mon7 = new Date(2026, 11, 14, 7), tue9 = new Date(2026, 11, 15, 9);
+  assert.equal(weeklyEmailDue(mon9, ""), true);
+  assert.equal(weeklyEmailDue(mon9, "2026-12-14"), false);
+  assert.equal(weeklyEmailDue(mon7, ""), false);
+  assert.equal(weeklyEmailDue(tue9, ""), false);
+  assert.equal(addDays("2026-12-28", 7), "2027-01-04");
 });

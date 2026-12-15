@@ -40,8 +40,8 @@ Only two docs exist, to keep context small:
 Do not create user guides, walkthroughs or architecture docs unless asked; put short user-facing notes in REQUIREMENTS instead.
 
 ## Layout
-- `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI)
-- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `auth.ts`
+- `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/upcoming`, `/settings`, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI)
+- `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `jobs.ts` (daily refresh, weekly email, hourly scheduler started by root `instrumentation.ts`), `auth.ts`
 - `docs/REQUIREMENTS.md` — spec
 
 ## Conventions

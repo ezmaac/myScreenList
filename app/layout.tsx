@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = { title: "My Screen List" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a0a0a" };
 
-const tabs = [["/", "My Shows"], ["/lists", "Lists"], ["/search", "Search"]]; // Upcoming, Settings arrive in later phases
+const tabs = [["/", "My Shows"], ["/upcoming", "Upcoming"], ["/lists", "Lists"], ["/search", "Search"], ["/settings", "Settings"]];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <nav className="fixed inset-x-0 bottom-0 border-t border-neutral-800 bg-neutral-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
           <div className="mx-auto flex max-w-5xl">
             {tabs.map(([href, label]) => (
-              <Link key={href} href={href} className="flex-1 py-4 text-center text-sm font-medium text-neutral-300 hover:text-white">{label}</Link>
+              <Link key={href} href={href} className="flex-1 py-4 text-center text-xs font-medium sm:text-sm text-neutral-300 hover:text-white">{label}</Link>
             ))}
           </div>
         </nav>

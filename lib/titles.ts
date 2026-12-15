@@ -15,9 +15,14 @@ export async function saveTitle(source: string, sourceId: number): Promise<numbe
     ON CONFLICT (source, source_id) DO UPDATE SET name=excluded.name, poster_url=excluded.poster_url, status=excluded.status,
       genres=excluded.genres, next_air_date=excluded.next_air_date, data=excluded.data, refreshed_at=excluded.refreshed_at
     RETURNING id`).get(source, sourceId, d.kind, d.name, d.poster, status, JSON.stringify(d.genres), next, JSON.stringify(rest)) as { id: number };
-  db().prepare("DELETE FROM episodes WHERE title_id = ?").run(row.id);
-  const ins = db().prepare("INSERT INTO episodes (title_id, season, number, name, air_date) VALUES (?, ?, ?, ?, ?)");
-  for (const e of episodes) ins.run(row.id, e.season, e.number, e.name, e.air_date);
+  // One transaction: much faster for long-running shows (thousands of episodes) and never leaves a half-written list.
+  const x = db(), ins = x.prepare("INSERT INTO episodes (title_id, season, number, name, air_date) VALUES (?, ?, ?, ?, ?)");
+  x.exec("BEGIN");
+  try {
+    x.prepare("DELETE FROM episodes WHERE title_id = ?").run(row.id);
+    for (const e of episodes) ins.run(row.id, e.season, e.number, e.name, e.air_date);
+    x.exec("COMMIT");
+  } catch (e) { x.exec("ROLLBACK"); throw e; }
   return row.id;
 }
 
