@@ -1,7 +1,7 @@
 # My Screen List — Build Specification
 
 > Self-contained spec for building the app. Keep it true to the code (see `CLAUDE.md`).
-> Last updated: 2026-12-15 (hide caught up keeps shows with a next date; mark all seasons watched on show page; pressed/saving feedback on buttons).
+> Last updated: 2026-12-17 (tech stack moved to ARCHITECTURE.md; added USER_GUIDE.md).
 
 ## 1. Overview
 A private, **phone-first** web app (works on desktop too) that tracks the TV shows and movies I watch across streaming and cable, and manages several ordered watchlists so I don't forget anything.
@@ -45,15 +45,7 @@ A private, **phone-first** web app (works on desktop too) that tracks the TV sho
 - **Button feedback:** every button and fold-open header visibly presses in when tapped. Buttons that save (Settings, sort buttons, Suggest order, Mark all seasons) dim while saving and the tapped one gets a ring and "…".
 
 ## 5. Tech stack
-| Piece | Choice |
-|---|---|
-| App | Next.js 15 (App Router, TypeScript, server actions), Tailwind 4 |
-| Hosting + scheduled jobs | Railway (one always-on service; an in-app hourly timer runs the daily refresh and weekly email) |
-| Database | SQLite via Node's built-in `node:sqlite` (Node ≥ 22.13), one file on a Railway volume |
-| Auth | Single owner password (`APP_PASSWORD`) + signed cookie |
-| Email | Resend |
-| Drag and drop | dnd-kit (touch support) |
-| Data | TVMaze (no key), TMDB (API key) |
+See `docs/ARCHITECTURE.md` (technologies, platforms and decisions).
 
 **Env vars:** `APP_PASSWORD` (owner password), `TMDB_API_KEY` (TMDB **API Read Access Token**), `DB_PATH` (default `data/app.db`; `/data/app.db` on Railway), `WATCH_REGION` (default `US`), `RESEND_API_KEY` (weekly email), `EMAIL_FROM` (default `My Screen List <onboarding@resend.dev>`, which can only send to your Resend account's own email), `TZ` (e.g. `America/New_York`; dates and the Monday 8am send use it).
 

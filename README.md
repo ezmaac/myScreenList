@@ -1,6 +1,6 @@
 # My Screen List
 
-Phone-first tracker for TV shows and movies, with drag-and-drop watchlists and weekly release emails. Spec: `docs/REQUIREMENTS.md`.
+Phone-first tracker for TV shows and movies, with drag-and-drop watchlists and weekly release emails. Spec: `docs/REQUIREMENTS.md` · Architecture: `docs/ARCHITECTURE.md` · How to use: `docs/USER_GUIDE.md`.
 
 ## Run locally
 1. Install Node 22.13 or newer.

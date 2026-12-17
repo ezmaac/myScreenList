@@ -34,15 +34,17 @@ When a task involves external tools or technical elements that a non-coder would
 - Be as concise as possible. Do not ramble. Less is more.
 
 ## Keep the documentation in sync (required)
-Only two docs exist, to keep context small:
-- `docs/REQUIREMENTS.md` — the single source of truth (behaviour, screens, rules, tables, env vars, stack). Update it in the same change as any behaviour change and keep the §8 checklist true. Bump its "Last updated" line.
+Every app gets these four docs, updated in the same change as any code change (bump each touched doc's "Last updated" line):
+- `docs/REQUIREMENTS.md` — single source of truth for behaviour: screens, rules, tables, env vars. Keep the §8 checklist true.
+- `docs/ARCHITECTURE.md` — technologies, platforms, code map and architecture decisions (edit a decision's row when it changes).
+- `docs/USER_GUIDE.md` — how to use the app, in plain words, for a non-technical user. Update when anything a user sees or does changes.
 - `README.md` — setup, configuration and deployment only.
-Do not create user guides, walkthroughs or architecture docs unless asked; put short user-facing notes in REQUIREMENTS instead.
+Don't repeat content across them: point to the doc that owns it. Don't create other docs unless asked.
 
 ## Layout
 - `app/` — pages (`/`, `/search`, `/title/[id]`, `/lists`, `/lists/[id]` + `sortable.tsx` drag-and-drop, `/upcoming`, `/settings`, `/login`), `actions.ts` (all server actions), `tile.tsx` (shared UI), `collapse.tsx` (remembered fold-open sections)
 - `lib/` — `db.ts` (SQLite + schema), `sources.ts` (TVMaze/TMDB), `status.ts` (+ test), `titles.ts` (save/query), `lists.ts` (watchlists), `watches.ts` (watched/ratings), `jobs.ts` (daily refresh, weekly email, hourly scheduler started by root `instrumentation.ts`), `auth.ts` (owner login + `viewer()` for friend share links, routed by root `middleware.ts`)
-- `docs/REQUIREMENTS.md` — spec
+- `docs/` — `REQUIREMENTS.md` (spec), `ARCHITECTURE.md` (stack + decisions), `USER_GUIDE.md` (how to use)
 
 ## Conventions
 - TypeScript, Next.js App Router + server actions, Tailwind, SQLite (`node:sqlite`), Railway. Phone-first UI.
