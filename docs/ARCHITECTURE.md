@@ -1,7 +1,7 @@
 # My Screen List — Architecture
 
 > How the app is built and why. Behaviour lives in `REQUIREMENTS.md`; setup in `README.md`.
-> Last updated: 2026-12-17 (first version).
+> Last updated: 2026-12-17 (added decision 13: front-end choice).
 
 ## 1. Big picture
 One Next.js app on one always-on Railway service, with one SQLite file on a Railway volume. No separate API, worker or database server.
@@ -56,5 +56,6 @@ SQLite file (/data/app.db)   TVMaze · TMDB · Resend
 | 10 | Only open seasons send episodes | Huge shows (~10,000 episodes) were slow | One extra tap to open old seasons |
 | 11 | Optimistic drag reorder, full order saved | Feels instant on a phone | Last write wins |
 | 12 | Fold-open state and some filters in `localStorage` | Per-device memory without DB writes | Not synced between devices |
+| 13 | Next.js + React + Tailwind front end, not plain HTML/JS (as in draftBoard) | Screens mostly show data, so the server builds pages directly with no API to write; React unlocks dnd-kit for touch drag-and-drop; Tailwind speeds phone-first styling. No live multi-user updates needed (draftBoard's reason for plain JS + SSE) | More dependencies and a build step to keep current |
 
 When a decision changes, edit its row (don't add a second one) and bump "Last updated".
